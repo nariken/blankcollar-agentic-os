@@ -20,6 +20,7 @@ import { briefingRoutes } from "./routes/briefings.js";
 import { captureRoutes } from "./routes/captures.js";
 import { channelRoutes } from "./routes/channels.js";
 import { connectorRoutes } from "./routes/connectors.js";
+import { decisionRoutes } from "./routes/decisions.js";
 import { goalContextRoutes } from "./routes/goal-context.js";
 import { goalRoutes } from "./routes/goals.js";
 import { memoryRoutes } from "./routes/memory.js";
@@ -147,6 +148,7 @@ async function main(): Promise<void> {
   await app.register(skillRoutes);
   await app.register(skillDraftRoutes);
   await app.register(toolRoutes);
+  await app.register(decisionRoutes);
   await app.register(routineRoutes);
   await app.register(onboardingRoutes);
   await app.register(paymentRoutes);

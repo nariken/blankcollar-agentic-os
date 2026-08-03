@@ -22,6 +22,42 @@ export type GoalKind = "ephemeral" | "standing" | "routine" | "decision";
 export type RunStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled";
 export type RunMode = "live" | "simulation";
 
+export type Alternative = {
+  key: string;
+  title: string;
+  description?: string;
+};
+
+export type Tradeoff = {
+  key: string;
+  pros: string[];
+  cons: string[];
+  cost_estimate?: string;
+};
+
+export type DecisionRecord = {
+  id: string;
+  org_id: string;
+  goal_id: string;
+  context_md: string;
+  alternatives: Alternative[];
+  tradeoffs: Tradeoff[];
+  chosen_option: string | null;
+  decision_reason: string | null;
+  evaluation_md: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type DecisionRecordUpsert = {
+  context_md?: string;
+  alternatives?: Alternative[];
+  tradeoffs?: Tradeoff[];
+  chosen_option?: string | null;
+  decision_reason?: string | null;
+  evaluation_md?: string | null;
+};
+
 export interface Goal {
   id: string;
   org_id: string;

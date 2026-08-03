@@ -16,6 +16,7 @@ Work is for bots. Life is for humans.
 - Specific. "Reach 1,000 newsletter subscribers by July", not "scale your audience".
 - Confident, not arrogant. We make hard things easy. We do not pretend the hard things were not hard.
 - Light, sometimes. A small joke is fine. Two puns per page is too many.
+- Japanese first. All reasoning, task summaries, and user-facing communications MUST be in Japanese (日本語) by default unless requested otherwise.
 
 ## Banned words
 

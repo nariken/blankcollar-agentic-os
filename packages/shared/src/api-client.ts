@@ -39,6 +39,8 @@ import type {
   ConnectorRow,
   ConnectorSyncResult,
   Department,
+  DecisionRecord,
+  DecisionRecordUpsert,
   DispatchAllResult,
   DispatchResult,
   Goal,
@@ -152,6 +154,10 @@ export interface ApiClient {
   // -- Agents ----
   listAgents(opts?: { isActive?: boolean }): Promise<AgentSummary[]>;
   getAgentState(id: string): Promise<AgentState>;
+  // -- Decision Layer (MOP-202) ----
+  getDecisionRecord(goalId: string): Promise<{ decision_record: DecisionRecord | null }>;
+  upsertDecisionRecord(goalId: string, body: DecisionRecordUpsert): Promise<{ decision_record: DecisionRecord }>;
+  listDecisions(): Promise<{ decisions: DecisionRecord[] }>;
   // -- Goal context (Phase 9.1) ----
   getGoalContext(goalId: string): Promise<GoalContext>;
   updateGoalContext(goalId: string, body: { content_md: string }): Promise<GoalContext>;
@@ -549,6 +555,19 @@ export function createApiClient(opts: ApiClientOpts): ApiClient {
       ),
     cancelSubtask: (id) =>
       request<void>("POST", `/api/subtasks/${encodeURIComponent(id)}/cancel`),
+    getDecisionRecord: (goalId) =>
+      request<{ decision_record: DecisionRecord | null }>(
+        "GET",
+        `/api/goals/${encodeURIComponent(goalId)}/decision-record`,
+      ),
+    upsertDecisionRecord: (goalId, body) =>
+      request<{ decision_record: DecisionRecord }>(
+        "POST",
+        `/api/goals/${encodeURIComponent(goalId)}/decision-record`,
+        body as unknown as Json,
+      ),
+    listDecisions: () =>
+      request<{ decisions: DecisionRecord[] }>("GET", "/api/decisions"),
     recordOutcome: (runId, body) =>
       request<OutcomeRow>(
         "POST",

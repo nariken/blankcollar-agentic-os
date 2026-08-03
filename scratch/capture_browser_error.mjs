@@ -9,39 +9,48 @@ import { chromium } from "playwright";
 
   const closeBtn = page.locator("button[aria-label='Close']");
   if (await closeBtn.isVisible().catch(() => false)) {
-    await closeBtn.click();
+    await closeBtn.click({ force: true });
     await page.waitForTimeout(500);
   }
 
   console.log("Navigating to Board...");
   const boardNav = page.locator("text=Board").first();
   if (await boardNav.isVisible().catch(() => false)) {
-    await boardNav.click();
+    await boardNav.click({ force: true });
     await page.waitForTimeout(1000);
   }
 
-  console.log("Opening goal card...");
+  console.log("Opening Decision goal...");
   const card = page.locator("[class*='card'], [class*='goal']").first();
   if (await card.isVisible().catch(() => false)) {
-    await card.click();
+    await card.click({ force: true });
     await page.waitForTimeout(1500);
   }
 
-  console.log("Clicking 'Re-plan' or 'Plan with Chief'...");
-  const replanBtn = page.locator("button:has-text('Re-plan'), button:has-text('Plan with Chief')").first();
-  if (await replanBtn.isVisible().catch(() => false)) {
-    await replanBtn.click();
-    await page.waitForTimeout(2500);
+  console.log("Testing MOP-202 Decision Record Editor...");
+  const editBtn = page.locator("button:has-text('Edit Record')").first();
+  if (await editBtn.isVisible().catch(() => false)) {
+    await editBtn.click({ force: true });
+    await page.waitForTimeout(500);
+
+    const inputs = page.locator("input[type='text']");
+    if (await inputs.count() > 0) {
+      await inputs.first().fill("Option A: PostgreSQL Managed Cluster");
+    }
+
+    const textareas = page.locator("textarea");
+    if (await textareas.count() > 0) {
+      await textareas.first().fill("Selected Option A due to lower maintenance overhead and zero-downtime failover.");
+    }
+
+    const saveBtn = page.locator("button:has-text('Save Decision')").first();
+    if (await saveBtn.isVisible().catch(() => false)) {
+      await saveBtn.click({ force: true });
+      await page.waitForTimeout(2000);
+    }
   }
 
-  console.log("Clicking 'Dispatch ready'...");
-  const dispatchBtn = page.locator("button:has-text('Dispatch ready')").first();
-  if (await dispatchBtn.isVisible().catch(() => false)) {
-    await dispatchBtn.click();
-    await page.waitForTimeout(3000);
-  }
-
-  await page.screenshot({ path: "scratch/dispatch_result.png" });
-  console.log("Saved screenshot scratch/dispatch_result.png");
+  await page.screenshot({ path: "scratch/decision_record_result.png" });
+  console.log("Saved screenshot scratch/decision_record_result.png");
   await browser.close();
 })();

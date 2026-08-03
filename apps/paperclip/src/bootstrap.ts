@@ -1475,6 +1475,35 @@ const ADDITIVE_MIGRATIONS = [
      USING      (current_setting('app.system_scope', true) = 'true')
      WITH CHECK (current_setting('app.system_scope', true) = 'true');`,
 
+  // -- Phase MOP-202: Decision Layer (ops.decision_record) ------------------
+  `CREATE TABLE IF NOT EXISTS ops.decision_record (
+     id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+     org_id           uuid NOT NULL REFERENCES core.organization(id) ON DELETE CASCADE,
+     goal_id          uuid NOT NULL UNIQUE REFERENCES ops.goal(id) ON DELETE CASCADE,
+     context_md       text NOT NULL DEFAULT '',
+     alternatives     jsonb NOT NULL DEFAULT '[]'::jsonb,
+     tradeoffs        jsonb NOT NULL DEFAULT '[]'::jsonb,
+     chosen_option    text,
+     decision_reason  text,
+     evaluation_md    text,
+     created_at       timestamptz NOT NULL DEFAULT now(),
+     updated_at       timestamptz NOT NULL DEFAULT now()
+   );`,
+  `ALTER TABLE ops.decision_record ENABLE ROW LEVEL SECURITY;`,
+  `ALTER TABLE ops.decision_record FORCE  ROW LEVEL SECURITY;`,
+  `DROP POLICY IF EXISTS app_scope_org ON ops.decision_record;`,
+  `CREATE POLICY app_scope_org ON ops.decision_record
+     AS PERMISSIVE FOR ALL
+     USING      (current_setting('app.org_id', true) = ''
+                 OR org_id::text = current_setting('app.org_id', true))
+     WITH CHECK (current_setting('app.org_id', true) = ''
+                 OR org_id::text = current_setting('app.org_id', true));`,
+  `DROP POLICY IF EXISTS app_system_scope ON ops.decision_record;`,
+  `CREATE POLICY app_system_scope ON ops.decision_record
+     AS PERMISSIVE FOR ALL
+     USING      (current_setting('app.system_scope', true) = 'true')
+     WITH CHECK (current_setting('app.system_scope', true) = 'true');`,
+
   // -- core.user_account additive columns (Phase 8.1) ---------------------
   // The legacy schema has display_name + no updated_at. New code uses
   // full_name and updated_at. Both columns coexist; new writes set

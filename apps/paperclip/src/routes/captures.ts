@@ -32,13 +32,13 @@ export type Intent = {
   target_value?: string;
 };
 
-const ROUTINE_RE  = /\b(every\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday|day|week|morning|evening|hour)|daily|weekly|each\s+(morning|monday|week|day))\b/i;
-const DECISION_RE = /\b(should\s+i|approve|yes\s+or\s+no|decide(\s+on)?|confirm|sign[\s-]?off|go\s+ahead\??)\b/i;
-const REMIND_RE   = /\b(remind\s+me|follow\s+up|reply\s+to|draft|send|schedule|book)\b/i;
-// "to 10k", "to $1.2M", "to 500", "by 30%"
-const TARGET_RE   = /\b(to|by|reach|hit)\s+\$?[\d.,kKmMbB%]+/i;
-// "by friday", "by Q3", "by 2026-04-30", "next monday"
-const DATE_RE     = /\b(by\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday|q[1-4]|next\s+\w+|\d{4}-\d{2}-\d{2})|next\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday|week|month|quarter))\b/i;
+const ROUTINE_RE  = /\b(every\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday|day|week|morning|evening|hour)|daily|weekly|each\s+(morning|monday|week|day))\b|毎朝|毎週|毎日|毎時|毎月|平日の|毎\s*[月火水木金土日]/i;
+const DECISION_RE = /\b(should\s+i|approve|yes\s+or\s+no|decide(\s+on)?|confirm|sign[\s-]?off|go\s+ahead\??)\b|すべきか|にするか|どちらか|選択|決定|承認|どっち|案A|案B|\?|？/i;
+const REMIND_RE   = /\b(remind\s+me|follow\s+up|reply\s+to|draft|send|schedule|book)\b|リマインド|送信|確認|修正|作成/i;
+// "to 10k", "to $1.2M", "to 500", "by 30%", "100億円", "50%達成"
+const TARGET_RE   = /\b(to|by|reach|hit)\s+\$?[\d.,kKmMbB%]+|[\d.,]+(億|万|%|件|人|ドル|円)|達成|到達/i;
+// "by friday", "by Q3", "by 2026-04-30", "next monday", "Q4までに", "来週までに", "今月末までに"
+const DATE_RE     = /\b(by\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday|q[1-4]|next\s+\w+|\d{4}-\d{2}-\d{2})|next\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday|week|month|quarter))\b|までに|末までに|Q[1-4]までに|来週|来月|今期|今週/i;
 
 export function classify(raw: string): Intent {
   const text = raw.trim();

@@ -9,6 +9,7 @@ import type {
   Run,
   SubtaskRow,
   SubtaskStatus,
+  DecisionRecord,
 } from "@blankcollar/shared";
 
 import { I } from "../icons";
@@ -178,7 +179,7 @@ function GoalDetailInner({
 
       <div className="gd-grid">
         <div className="left">
-          {g.kind === "decision" && <DecisionReasoning g={g} />}
+          {g.kind === "decision" && <DecisionRecordSection goalId={g.id} g={g} />}
 
           <GoalContextSection goalId={g.id} />
 
@@ -958,6 +959,124 @@ function EphemeralSubStrip({ g, pct, runs }: { g: GoalWithDetail; pct: number; r
         </div>
         <div className="tiny" style={{ marginTop: 4 }}>updated {relativeTime(g.updated_at)}</div>
       </div>
+    </div>
+  );
+}
+
+function DecisionRecordSection({ goalId, g }: { goalId: string; g: GoalWithDetail }) {
+  const decQ = useFetch<{ decision_record: DecisionRecord | null }>(
+    () => api.getDecisionRecord(goalId),
+    [goalId],
+  );
+  const [editing, setEditing] = useState(false);
+  const [chosen, setChosen] = useState<string>("");
+  const [reason, setReason] = useState<string>("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const rec = decQ.data?.decision_record;
+
+  React.useEffect(() => {
+    if (rec) {
+      setChosen(rec.chosen_option ?? "");
+      setReason(rec.decision_reason ?? "");
+    }
+  }, [rec]);
+
+  const onSaveDecision = async (): Promise<void> => {
+    if (busy) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      await api.upsertDecisionRecord(goalId, {
+        chosen_option: chosen || null,
+        decision_reason: reason || null,
+      });
+      setEditing(false);
+      decQ.refetch();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="section">
+      <div className="section-head">
+        <div className="stack-h">
+          <span className="title">MOP-202 Decision Record</span>
+          <span className="tiny mono" style={{ color: "var(--muted)" }}>
+            {rec?.chosen_option ? `Chosen: ${rec.chosen_option}` : "Pending Decision"}
+          </span>
+        </div>
+        <button
+          className="btn btn-ghost btn-sm"
+          onClick={() => setEditing((v) => !v)}
+        >
+          {editing ? "Cancel" : "Edit Record"}
+        </button>
+      </div>
+
+      {decQ.loading && <Loading label="Loading decision record…" />}
+      {decQ.error && <ErrorState error={decQ.error} onRetry={decQ.refetch} />}
+
+      {editing ? (
+        <div style={{ padding: 14, border: "1px solid var(--line)", borderRadius: "var(--radius)", background: "var(--bg-1)" }}>
+          <div className="tiny mono" style={{ marginBottom: 6 }}>Chosen Option</div>
+          <input
+            type="text"
+            className="input"
+            style={{ width: "100%", marginBottom: 12, padding: 8, borderRadius: "var(--radius)", border: "1px solid var(--line)", background: "var(--bg)", color: "var(--ink)" }}
+            value={chosen}
+            onChange={(e) => setChosen(e.target.value)}
+            placeholder="e.g. Option A (PostgreSQL + Portkey)"
+          />
+          <div className="tiny mono" style={{ marginBottom: 6 }}>Decision Reason & Tradeoffs</div>
+          <textarea
+            className="textarea"
+            rows={4}
+            style={{ width: "100%", marginBottom: 12, padding: 8, borderRadius: "var(--radius)", border: "1px solid var(--line)", background: "var(--bg)", color: "var(--ink)", fontFamily: "var(--font-sans)" }}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Why this choice was selected over alternatives..."
+          />
+          {err && <div className="tiny" style={{ color: "var(--neg)", marginBottom: 8 }}>{err}</div>}
+          <button className="btn btn-primary btn-sm" onClick={onSaveDecision} disabled={busy}>
+            {busy ? "Saving…" : "Save Decision"}
+          </button>
+        </div>
+      ) : (
+        <div>
+          <DecisionReasoning g={g} />
+          {rec && (rec.chosen_option || rec.decision_reason) && (
+            <div
+              style={{
+                marginTop: 12,
+                padding: "14px 16px",
+                border: "1px solid var(--line)",
+                borderLeft: "3px solid var(--pos)",
+                borderRadius: "var(--radius)",
+                background: "var(--bg-1)",
+              }}
+            >
+              <div className="mono" style={{ fontSize: 11, color: "var(--pos)", marginBottom: 4 }}>
+                DECISION RECORDED
+              </div>
+              {rec.chosen_option && (
+                <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 4 }}>
+                  {rec.chosen_option}
+                </div>
+              )}
+              {rec.decision_reason && (
+                <div style={{ fontSize: 13, color: "var(--ink-2)", whiteSpace: "pre-wrap" }}>
+                  {rec.decision_reason}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

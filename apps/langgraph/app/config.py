@@ -30,6 +30,16 @@ class Settings(BaseSettings):
         default="https://api.portkey.ai/v1", alias="PORTKEY_BASE_URL"
     )
 
+    # Local CLI bridge — spends the operator's CLI subscriptions instead of
+    # metered API credit. See apps/llm-bridge/README.md.
+    llm_provider: str = Field(default="portkey", alias="LLM_PROVIDER")
+    llm_bridge_url: str = Field(
+        default="http://host.docker.internal:3010", alias="LLM_BRIDGE_URL"
+    )
+    llm_bridge_token: str | None = Field(default=None, alias="LLM_BRIDGE_TOKEN")
+    llm_bridge_provider: str = Field(default="claude", alias="LLM_BRIDGE_PROVIDER")
+    llm_bridge_timeout_ms: int = Field(default=180_000, alias="LLM_BRIDGE_TIMEOUT_MS")
+
     classifier_model: str = Field(default="claude-sonnet-4-6", alias="LANGGRAPH_CLASSIFIER_MODEL")
     classifier_max_tokens: int = Field(default=200, alias="LANGGRAPH_CLASSIFIER_MAX_TOKENS")
 
@@ -43,12 +53,24 @@ settings = Settings()
 
 
 def require_runtime_config() -> None:
-    """Hard-fail at app startup if Portkey is not configured.
+    """Hard-fail at app startup if no LLM route is configured.
 
     Called from main.py's lifespan. Tests do not run lifespan, so they can
     exercise classifier.classify_with_llm() returning None when the keys
     are unset (the keyword fallback path).
+
+    The local CLI bridge counts as configured: routing subtasks doesn't need
+    Portkey when the operator is spending their CLI subscriptions instead.
     """
+    if settings.llm_provider.lower() == "local_cli":
+        if not settings.llm_bridge_token:
+            raise RuntimeError(
+                "[langgraph.config] LLM_PROVIDER is 'local_cli' but LLM_BRIDGE_TOKEN is "
+                "not set. Start the bridge with `make llm-bridge` and put the same token "
+                "in .env. See apps/llm-bridge/README.md."
+            )
+        return
+
     missing: list[str] = []
     if not settings.portkey_api_key:
         missing.append("PORTKEY_API_KEY")

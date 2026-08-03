@@ -370,6 +370,12 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       LANGGRAPH_CLASSIFIER_MODEL: ${LANGGRAPH_CLASSIFIER_MODEL:-claude-sonnet-4-6}
+      # Local CLI bridge — see apps/llm-bridge/README.md.
+      LLM_PROVIDER: ${LLM_PROVIDER:-portkey}
+      LLM_BRIDGE_URL: ${LLM_BRIDGE_URL:-http://host.docker.internal:3010}
+      LLM_BRIDGE_TOKEN: ${LLM_BRIDGE_TOKEN:-}
+      LLM_BRIDGE_PROVIDER: ${LLM_BRIDGE_PROVIDER:-claude}
+      LLM_BRIDGE_TIMEOUT_MS: ${LLM_BRIDGE_TIMEOUT_MS:-180000}
       LANGGRAPH_CLASSIFIER_MAX_TOKENS: ${LANGGRAPH_CLASSIFIER_MAX_TOKENS:-200}
       LANGGRAPH_MAX_CYCLES: ${LANGGRAPH_MAX_CYCLES:-4}
       LANGGRAPH_POLL_INTERVAL_S: ${LANGGRAPH_POLL_INTERVAL_S:-0.5}
@@ -380,6 +386,9 @@ services:
       PORTKEY_VIRTUAL_KEY_OPENROUTER: ${PORTKEY_VIRTUAL_KEY_OPENROUTER:-}
       PORTKEY_BASE_URL: ${PORTKEY_BASE_URL:-https://api.portkey.ai/v1}
       BLANKCOLLAR_FAKE_LLM: ${BLANKCOLLAR_FAKE_LLM:-false}
+    # Needed to reach the local LLM bridge running on the host.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "${LANGGRAPH_PORT:-8005}:80"
     depends_on:

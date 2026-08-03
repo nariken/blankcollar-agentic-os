@@ -73,6 +73,8 @@ def _dict_text(d: dict) -> str:
 
 
 def llm_provider() -> str:
+    if settings.llm_provider.lower() == "local_cli":
+        return "local_cli" if settings.llm_bridge_token else "none"
     if settings.portkey_api_key and settings.portkey_virtual_key_anthropic:
         return "portkey"
     return "none"
@@ -103,9 +105,12 @@ async def classify_with_llm(
         f"Input keys: {list((sub_input or {}).keys())}"
     )
 
+    if provider == "local_cli":
+        return await _classify_via_bridge(user)
+
     try:
-        # Single path: Anthropic SDK routed through Portkey via base_url +
-        # x-portkey-* headers. Wire format unchanged.
+        # Anthropic SDK routed through Portkey via base_url + x-portkey-*
+        # headers. Wire format unchanged.
         from anthropic import AsyncAnthropic
 
         client = AsyncAnthropic(
@@ -127,6 +132,41 @@ async def classify_with_llm(
         ).strip().lower()
     except Exception as e:
         log.warning("classifier LLM call failed: %s", e)
+        return None
+
+    word = content.split()[0] if content else ""
+    if word in ("hermes", "openclaw", "finish"):
+        return word  # type: ignore[return-value]
+    log.warning("classifier returned unexpected word: %r", content[:40])
+    return None
+
+
+async def _classify_via_bridge(user: str) -> Decision | None:
+    """Route the classification through the local CLI bridge.
+
+    Same contract as the Portkey path: return None on any failure so the
+    caller drops back to keyword classification.
+    """
+    import httpx
+
+    timeout_s = settings.llm_bridge_timeout_ms / 1000
+    try:
+        async with httpx.AsyncClient(timeout=timeout_s + 15) as client:
+            res = await client.post(
+                f"{settings.llm_bridge_url.rstrip('/')}/chat",
+                headers={"authorization": f"Bearer {settings.llm_bridge_token}"},
+                json={
+                    "provider": settings.llm_bridge_provider,
+                    "prompt": f"{_SYSTEM_PROMPT}\n\n{user}",
+                    "timeout_ms": settings.llm_bridge_timeout_ms,
+                },
+            )
+        if res.status_code >= 400:
+            log.warning("classifier bridge call failed: %s %s", res.status_code, res.text[:200])
+            return None
+        content = (res.json().get("text") or "").strip().lower()
+    except Exception as e:  # noqa: BLE001 - any failure falls back to keywords
+        log.warning("classifier bridge call failed: %s", e)
         return None
 
     word = content.split()[0] if content else ""

@@ -39,6 +39,16 @@ class Settings(BaseSettings):
     anthropic_api_key: str | None = Field(default=None, alias="ANTHROPIC_API_KEY")
     openai_base_url: str | None = Field(default=None, alias="OPENAI_BASE_URL")
 
+    # Local CLI bridge — spends the operator's Claude Pro / ChatGPT Plus /
+    # Cursor / Antigravity subscription by driving that vendor's CLI on the
+    # host. See apps/llm-bridge/README.md.
+    llm_bridge_url: str = Field(
+        default="http://host.docker.internal:3010", alias="LLM_BRIDGE_URL"
+    )
+    llm_bridge_token: str | None = Field(default=None, alias="LLM_BRIDGE_TOKEN")
+    llm_bridge_provider: str = Field(default="claude", alias="LLM_BRIDGE_PROVIDER")
+    llm_bridge_timeout_ms: int = Field(default=180_000, alias="LLM_BRIDGE_TIMEOUT_MS")
+
     @property
     def effective_api_key(self) -> str | None:
         return self.llm_api_key or self.openai_api_key or self.anthropic_api_key
@@ -90,7 +100,16 @@ def require_runtime_config() -> None:
     import logging
 
     log = logging.getLogger("hermes.config")
-    is_custom_proxy = settings.llm_provider.lower() == "custom_proxy"
+    provider = settings.llm_provider.lower()
+    is_custom_proxy = provider == "custom_proxy"
+
+    if provider == "local_cli":
+        if not settings.llm_bridge_token:
+            log.warning(
+                "[hermes.config] LLM_PROVIDER is 'local_cli' but LLM_BRIDGE_TOKEN is missing. "
+                "Start the bridge with `make llm-bridge` and set the token in .env."
+            )
+        return
 
     if is_custom_proxy:
         if not settings.llm_base_url:

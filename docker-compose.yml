@@ -187,12 +187,6 @@ services:
       NANGO_URL: ${NANGO_URL:-http://nango:3003}
       NANGO_SECRET_KEY: ${NANGO_SECRET_KEY:-}
       NANGO_GOOGLE_PROVIDER_KEY: ${NANGO_GOOGLE_PROVIDER_KEY:-google}
-      # Local LLM bridge — vendor CLIs run on the host (they hold the
-      # subscription sessions), so we reach out through host.docker.internal.
-      LLM_BRIDGE_URL: ${LLM_BRIDGE_URL:-http://host.docker.internal:3010}
-      LLM_BRIDGE_TOKEN: ${LLM_BRIDGE_TOKEN:-}
-      LLM_BRIDGE_PROVIDER: ${LLM_BRIDGE_PROVIDER:-claude}
-      LLM_BRIDGE_TIMEOUT_MS: ${LLM_BRIDGE_TIMEOUT_MS:-180000}
       # Portkey AI gateway — required at boot. Set both in .env.
       PORTKEY_API_KEY: ${PORTKEY_API_KEY:-}
       PORTKEY_VIRTUAL_KEY_ANTHROPIC: ${PORTKEY_VIRTUAL_KEY_ANTHROPIC:-}
@@ -201,6 +195,11 @@ services:
       LLM_PROVIDER: ${LLM_PROVIDER:-portkey}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
+      # Local CLI bridge — see apps/llm-bridge/README.md.
+      LLM_BRIDGE_URL: ${LLM_BRIDGE_URL:-http://host.docker.internal:3010}
+      LLM_BRIDGE_TOKEN: ${LLM_BRIDGE_TOKEN:-}
+      LLM_BRIDGE_PROVIDER: ${LLM_BRIDGE_PROVIDER:-claude}
+      LLM_BRIDGE_TIMEOUT_MS: ${LLM_BRIDGE_TIMEOUT_MS:-180000}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
       LLM_MODEL: ${LLM_MODEL:-}
@@ -266,6 +265,11 @@ services:
       LLM_PROVIDER: ${LLM_PROVIDER:-portkey}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
+      # Local CLI bridge — see apps/llm-bridge/README.md.
+      LLM_BRIDGE_URL: ${LLM_BRIDGE_URL:-http://host.docker.internal:3010}
+      LLM_BRIDGE_TOKEN: ${LLM_BRIDGE_TOKEN:-}
+      LLM_BRIDGE_PROVIDER: ${LLM_BRIDGE_PROVIDER:-claude}
+      LLM_BRIDGE_TIMEOUT_MS: ${LLM_BRIDGE_TIMEOUT_MS:-180000}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
       LLM_MODEL: ${LLM_MODEL:-}

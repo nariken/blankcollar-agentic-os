@@ -122,6 +122,57 @@ class CustomProxyLLM:
         return res.choices[0].message.content or ""
 
 
+# ---------- Local CLI bridge (subscription reuse) -------------------------
+
+
+class LocalCliLLM:
+    """Answers come from a vendor CLI running on the host.
+
+    The bridge (apps/llm-bridge) spawns `claude` / `codex` / `cursor-agent` /
+    `agy`, each already signed in to the operator's subscription, so no API
+    key is involved. Those CLIs take one prompt string, so system and user
+    are flattened into a single turn.
+    """
+
+    name = "local_cli"
+
+    def __init__(
+        self,
+        *,
+        base_url: str,
+        token: str,
+        provider: str,
+        timeout_ms: int,
+    ) -> None:
+        self._base_url = base_url.rstrip("/")
+        self._token = token
+        self._provider = provider
+        self._timeout_s = timeout_ms / 1000
+
+    async def complete(self, *, system: str, user: str) -> str:
+        import httpx
+
+        prompt = f"{system.strip()}\n\n{user.strip()}" if system.strip() else user.strip()
+        async with httpx.AsyncClient(timeout=self._timeout_s + 15) as client:
+            res = await client.post(
+                f"{self._base_url}/chat",
+                headers={"authorization": f"Bearer {self._token}"},
+                json={
+                    "provider": self._provider,
+                    "prompt": prompt,
+                    "timeout_ms": int(self._timeout_s * 1000),
+                },
+            )
+        if res.status_code >= 400:
+            detail = res.text[:300]
+            try:
+                detail = res.json().get("message", detail)
+            except Exception:  # noqa: BLE001 - fall back to the raw body
+                pass
+            raise RuntimeError(f"llm-bridge {res.status_code}: {detail}")
+        return (res.json().get("text") or "").strip()
+
+
 # ---------- Deterministic fake (no API key) -------------------------------
 
 
@@ -156,10 +207,29 @@ def make_llm() -> LLM:
         log.warning("hermes.llm=FAKE (BLANKCOLLAR_FAKE_LLM=true)")
         return FakeLLM()
 
-    is_custom_proxy = settings.llm_provider.lower() == "custom_proxy"
+    provider = settings.llm_provider.lower()
+    is_custom_proxy = provider == "custom_proxy"
     effective_model = settings.effective_model
     effective_base_url = settings.effective_base_url
     effective_api_key = settings.effective_api_key
+
+    # Checked before custom_proxy: a stale LLM_BASE_URL shouldn't silently win
+    # over an explicit request to spend the CLI subscriptions.
+    if provider == "local_cli":
+        if settings.llm_bridge_token:
+            log.info(
+                "hermes.llm=local_cli bridge=%s provider=%s",
+                settings.llm_bridge_url,
+                settings.llm_bridge_provider,
+            )
+            return LocalCliLLM(
+                base_url=settings.llm_bridge_url,
+                token=settings.llm_bridge_token,
+                provider=settings.llm_bridge_provider,
+                timeout_ms=settings.llm_bridge_timeout_ms,
+            )
+        log.warning("hermes.llm=FAKE — LLM_PROVIDER=local_cli but LLM_BRIDGE_TOKEN is missing.")
+        return FakeLLM()
 
     if is_custom_proxy or (effective_base_url and not settings.portkey_api_key):
         if effective_base_url:

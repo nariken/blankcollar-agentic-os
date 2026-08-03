@@ -939,7 +939,10 @@ function ConnectorsTab() {
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              onClick={() => alert("OpenAI OAuth Nango Connect Flow Initiated. Authenticate in popup window.")}
+              onClick={() => {
+                const url = "http://localhost:3003/connect/openai?connection_id=default";
+                window.open(url, "NangoConnect", "width=600,height=700,scrollbars=yes,resizable=yes");
+              }}
             >
               Connect ChatGPT Subscription (OAuth)
             </button>
@@ -950,7 +953,10 @@ function ConnectorsTab() {
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              onClick={() => alert("Anthropic OAuth Nango Connect Flow Initiated. Authenticate in popup window.")}
+              onClick={() => {
+                const url = "http://localhost:3003/connect/anthropic?connection_id=default";
+                window.open(url, "NangoConnect", "width=600,height=700,scrollbars=yes,resizable=yes");
+              }}
             >
               Connect Claude Subscription (OAuth)
             </button>

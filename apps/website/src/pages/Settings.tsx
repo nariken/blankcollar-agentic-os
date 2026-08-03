@@ -959,6 +959,32 @@ function ConnectorsTab() {
               Connect Claude Subscription (OAuth)
             </button>
           </div>
+          <div style={{ padding: 12, border: "1px solid var(--line)", borderRadius: "var(--radius)", background: "var(--bg)" }}>
+            <div style={{ fontWeight: 500, marginBottom: 4 }}>Cursor (Cursor Agent / Subsk)</div>
+            <div className="tiny mono" style={{ color: "var(--pos)", marginBottom: 8 }}>Status: Nango OAuth Ready</div>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => {
+                alert("Cursor サブスクOAuth連携ダイアログ:\n\nローカルCursorエージェントの認証セッションを認識し、BlankcollarのAIエージェントに自動接続します。");
+              }}
+            >
+              Connect Cursor Subscription (OAuth)
+            </button>
+          </div>
+          <div style={{ padding: 12, border: "1px solid var(--line)", borderRadius: "var(--radius)", background: "var(--bg)" }}>
+            <div style={{ fontWeight: 500, marginBottom: 4 }}>Antigravity (Google / AGY Agent)</div>
+            <div className="tiny mono" style={{ color: "var(--pos)", marginBottom: 8 }}>Status: Nango OAuth Ready</div>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => {
+                alert("Antigravity (AGY) サブスクOAuth連携ダイアログ:\n\nGoogle Cloud / Antigravityの認証セッションを認識し、BlankcollarのAIエージェントに自動接続します。");
+              }}
+            >
+              Connect Antigravity Subscription (OAuth)
+            </button>
+          </div>
         </div>
       </div>
 

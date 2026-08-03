@@ -5,7 +5,7 @@
  * for OpenAI, Anthropic, or OpenRouter subscriptions when static API keys are not supplied.
  */
 
-export type LLMOAuthProvider = "openai" | "anthropic" | "openrouter";
+export type LLMOAuthProvider = "openai" | "anthropic" | "openrouter" | "cursor" | "antigravity";
 
 export interface ResolvedOAuthToken {
   accessToken: string;

@@ -91,16 +91,17 @@ export async function chatComplete(
   // explicitly toggles BLANKCOLLAR_FAKE_LLM=true to develop offline), every
   // chatComplete call returns a clearly-labelled canned response. Real
   // LLM credentials light up the cloud path automatically.
+  const isCustomProxy = config.llmProvider === "custom_proxy";
   const fakeMode =
-    !config.portkeyApiKey ||
-    (process.env.BLANKCOLLAR_FAKE_LLM ?? "").toLowerCase() === "true";
+    (process.env.BLANKCOLLAR_FAKE_LLM ?? "").toLowerCase() === "true" ||
+    (isCustomProxy ? !config.llmBaseUrl : !config.portkeyApiKey);
   if (fakeMode) {
     const lastUser = [...input.messages].reverse().find((m) => m.role === "user");
     const echo = (lastUser?.content ?? "").slice(0, 200).replace(/\s+/g, " ").trim();
     const text =
-      "[FakeLLM mode — set PORTKEY_API_KEY in .env to enable real Claude] " +
+      "[FakeLLM mode — set PORTKEY_API_KEY or LLM_PROVIDER=custom_proxy with LLM_BASE_URL in .env] " +
       (echo
-        ? `noted: "${echo}". I'd normally reply with prose; for now you'll see this canned message until Portkey is wired.`
+        ? `noted: "${echo}". I'd normally reply with prose; for now you'll see this canned message until LLM provider is wired.`
         : "no user message provided.");
     return {
       text,
@@ -112,6 +113,57 @@ export async function chatComplete(
 
   const model = input.model ?? config.llmModel;
   const fetchImpl = opts.fetchImpl ?? fetch;
+
+  // ── Custom Subscription LLM Proxy routing ─────────────────────────────────
+  if (isCustomProxy && config.llmBaseUrl) {
+    const baseUrl = config.llmBaseUrl.replace(/\/$/, "");
+    const url = baseUrl.endsWith("/chat/completions") ? baseUrl : `${baseUrl}/chat/completions`;
+    const messages = input.system
+      ? [{ role: "system", content: input.system }, ...input.messages]
+      : input.messages;
+    const body = {
+      model,
+      max_tokens: input.max_tokens ?? config.llmMaxTokens,
+      messages,
+    };
+    const headers: Record<string, string> = {
+      "content-type": "application/json",
+    };
+    if (config.llmApiKey) {
+      headers["authorization"] = `Bearer ${config.llmApiKey}`;
+    }
+    const res = await fetchImpl(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+    });
+    const traceId = res.headers.get("x-trace-id") ?? null;
+    const rawText = await res.text();
+    let parsed: OpenAIChatResponse | { error?: { message?: string } } | null = null;
+    try {
+      parsed = rawText.length > 0 ? (JSON.parse(rawText) as OpenAIChatResponse) : null;
+    } catch {
+      parsed = null;
+    }
+    if (!res.ok) {
+      const message =
+        (parsed as { error?: { message?: string } } | null)?.error?.message ??
+        `HTTP ${res.status} ${res.statusText}`;
+      throw new GatewayError(res.status, parsed ?? rawText, message);
+    }
+    const oai = parsed as OpenAIChatResponse | null;
+    const text = oai?.choices?.[0]?.message?.content ?? "";
+    return {
+      text,
+      usage: {
+        input_tokens: oai?.usage?.prompt_tokens ?? 0,
+        output_tokens: oai?.usage?.completion_tokens ?? 0,
+      },
+      model: oai?.model ?? model,
+      trace_id: traceId,
+    };
+  }
+
   const baseUrl = config.portkeyBaseUrl.replace(/\/$/, "");
 
   // ── Model Catalog routing (preferred when `@workspace/...` is set) ─────

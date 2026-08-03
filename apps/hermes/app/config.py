@@ -31,6 +31,11 @@ class Settings(BaseSettings):
         default="https://api.portkey.ai/v1", alias="PORTKEY_BASE_URL"
     )
 
+    # Custom / Subscription LLM proxy support
+    llm_provider: str = Field(default="portkey", alias="LLM_PROVIDER")
+    llm_base_url: str | None = Field(default=None, alias="LLM_BASE_URL")
+    llm_api_key: str | None = Field(default=None, alias="LLM_API_KEY")
+
     # Model + token budget for the agent loop.
     model: str = Field(default="claude-sonnet-4-6", alias="HERMES_MODEL")
     max_tokens: int = Field(default=1024, alias="HERMES_MAX_TOKENS")
@@ -62,10 +67,20 @@ def require_runtime_config() -> None:
     import logging
 
     log = logging.getLogger("hermes.config")
+    is_custom_proxy = settings.llm_provider.lower() == "custom_proxy"
+
+    if is_custom_proxy:
+        if not settings.llm_base_url:
+            log.warning(
+                "[hermes.config] LLM_PROVIDER is set to 'custom_proxy' but LLM_BASE_URL is missing. "
+                "Hermes returns canned responses until LLM_BASE_URL is set."
+            )
+        return
+
     if not settings.portkey_api_key:
         log.warning(
             "[hermes.config] PORTKEY_API_KEY is unset — running in FakeLLM mode. "
-            "Hermes returns canned responses until you set a Portkey key."
+            "Hermes returns canned responses until you set a Portkey key or LLM_PROVIDER=custom_proxy."
         )
         return
     using_model_catalog = settings.model.startswith("@")

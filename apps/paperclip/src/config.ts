@@ -57,6 +57,14 @@ export const config = {
   portkeyBaseUrl: env.PORTKEY_BASE_URL ?? "https://api.portkey.ai/v1",
 
   /**
+   * Custom / Subscription LLM proxy support.
+   * `llmProvider` can be: "portkey" (default) | "custom_proxy" | "fake".
+   */
+  llmProvider: (env.LLM_PROVIDER ?? "portkey").toLowerCase(),
+  llmBaseUrl: env.LLM_BASE_URL ?? "",
+  llmApiKey: env.LLM_API_KEY ?? "",
+
+  /**
    * Model + budget for the prose-generation side door (briefings, classifier).
    * Hermes still owns the agent loop with its own model selection.
    */
@@ -105,25 +113,27 @@ export const config = {
 export type Config = typeof config;
 
 /**
- * Soft validation at boot: warn loudly if Portkey isn't configured but
- * don't throw. The gateway transparently falls back to a FakeLLM that
- * returns canned responses, so a fresh clone can `make bootstrap` and
- * play with the stack before hooking up real LLM credentials.
- *
- * Set `PORTKEY_API_KEY` (and either a `@workspace/model` reference in
- * `PAPERCLIP_LLM_MODEL` or `PORTKEY_VIRTUAL_KEY_ANTHROPIC` for legacy
- * routing) to switch from FakeLLM to real Claude.
+ * Soft validation at boot: warn loudly if LLM provider isn't configured properly.
  *
  * Called from index.ts before any route is registered.
  */
 export function requireConfig(): { fakeLlm: boolean; warnings: string[] } {
   const warnings: string[] = [];
   const usingModelCatalog = config.llmModel.startsWith("@");
-  if (!config.portkeyApiKey) {
+  const isCustomProxy = config.llmProvider === "custom_proxy";
+
+  if (isCustomProxy) {
+    if (!config.llmBaseUrl) {
+      warnings.push(
+        "LLM_PROVIDER is set to 'custom_proxy' but LLM_BASE_URL is unset. " +
+          "Fallback to FakeLLM until LLM_BASE_URL is provided.",
+      );
+    }
+  } else if (!config.portkeyApiKey) {
     warnings.push(
       "PORTKEY_API_KEY is unset — running in FakeLLM mode. Real LLM calls " +
         "(briefings, classifier, Telegram, Hermes) will return canned text. " +
-        "Set PORTKEY_API_KEY in .env to enable Claude.",
+        "Set PORTKEY_API_KEY or LLM_PROVIDER=custom_proxy in .env.",
     );
   } else if (!usingModelCatalog && !config.portkeyVirtualKeyAnthropic) {
     warnings.push(
@@ -133,8 +143,11 @@ export function requireConfig(): { fakeLlm: boolean; warnings: string[] } {
         "switch PAPERCLIP_LLM_MODEL to a `@workspace/model` reference.",
     );
   }
+
   for (const w of warnings) {
     console.warn(`[config] ${w}`);
   }
-  return { fakeLlm: !config.portkeyApiKey, warnings };
+
+  const fakeLlm = isCustomProxy ? !config.llmBaseUrl : !config.portkeyApiKey;
+  return { fakeLlm, warnings };
 }

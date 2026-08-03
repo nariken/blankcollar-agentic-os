@@ -84,6 +84,44 @@ class PortkeyLLM:
         return "\n".join(p for p in parts if p).strip()
 
 
+# ---------- Custom Subscription LLM Proxy -------------------------------
+
+
+class CustomProxyLLM:
+    """Client for custom OpenAI-compatible subscription LLM proxies."""
+
+    name = "custom_proxy"
+
+    def __init__(
+        self,
+        *,
+        base_url: str,
+        api_key: str | None,
+        model: str,
+        max_tokens: int,
+    ) -> None:
+        from openai import AsyncOpenAI
+
+        self._client = AsyncOpenAI(
+            api_key=api_key or "custom-proxy",
+            base_url=base_url,
+        )
+        self._model = model
+        self._max_tokens = max_tokens
+
+    async def complete(self, *, system: str, user: str) -> str:
+        messages = [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user},
+        ]
+        res = await self._client.chat.completions.create(
+            model=self._model,
+            max_tokens=self._max_tokens,
+            messages=messages,
+        )
+        return res.choices[0].message.content or ""
+
+
 # ---------- Deterministic fake (no API key) -------------------------------
 
 
@@ -99,7 +137,7 @@ class FakeLLM:
     name = "fake"
 
     async def complete(self, *, system: str, user: str) -> str:
-        head = "FAKE-LLM (set PORTKEY_API_KEY + PORTKEY_VIRTUAL_KEY_ANTHROPIC for real answers)"
+        head = "FAKE-LLM (set PORTKEY_API_KEY or LLM_PROVIDER=custom_proxy for real answers)"
         sys_excerpt = (system[:160] + "…") if len(system) > 160 else system
         user_excerpt = (user[:240] + "…") if len(user) > 240 else user
         return (
@@ -117,6 +155,24 @@ def make_llm() -> LLM:
     if fake_override:
         log.warning("hermes.llm=FAKE (BLANKCOLLAR_FAKE_LLM=true)")
         return FakeLLM()
+
+    is_custom_proxy = settings.llm_provider.lower() == "custom_proxy"
+    if is_custom_proxy:
+        if settings.llm_base_url:
+            log.info(
+                "hermes.llm=custom_proxy base=%s model=%s",
+                settings.llm_base_url,
+                settings.model,
+            )
+            return CustomProxyLLM(
+                base_url=settings.llm_base_url,
+                api_key=settings.llm_api_key,
+                model=settings.model,
+                max_tokens=settings.max_tokens,
+            )
+        else:
+            log.warning("hermes.llm=FAKE — LLM_PROVIDER=custom_proxy set but LLM_BASE_URL missing.")
+            return FakeLLM()
 
     using_model_catalog = settings.model.startswith("@")
     has_creds = settings.portkey_api_key and (
@@ -137,8 +193,7 @@ def make_llm() -> LLM:
         )
 
     log.warning(
-        "hermes.llm=FAKE — set PORTKEY_API_KEY (and either HERMES_MODEL=@workspace/model "
-        "or PORTKEY_VIRTUAL_KEY_ANTHROPIC) for real reasoning. Service stays runnable; "
-        "answers are deterministic stand-ins."
+        "hermes.llm=FAKE — set PORTKEY_API_KEY or LLM_PROVIDER=custom_proxy for real reasoning. "
+        "Service stays runnable; answers are deterministic stand-ins."
     )
     return FakeLLM()

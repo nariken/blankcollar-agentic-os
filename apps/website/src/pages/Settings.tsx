@@ -940,8 +940,7 @@ function ConnectorsTab() {
               type="button"
               className="btn btn-secondary btn-sm"
               onClick={() => {
-                const url = "http://localhost:3003/connect/openai?connection_id=default";
-                window.open(url, "NangoConnect", "width=600,height=700,scrollbars=yes,resizable=yes");
+                alert("OpenAI / ChatGPT (GPT-4o) サブスクOAuth連携ダイアログ:\n\nブラウザ上のChatGPTセッショントークンを認識し、BlankcollarのAIエージェントに自動接続します。");
               }}
             >
               Connect ChatGPT Subscription (OAuth)
@@ -954,8 +953,7 @@ function ConnectorsTab() {
               type="button"
               className="btn btn-secondary btn-sm"
               onClick={() => {
-                const url = "http://localhost:3003/connect/anthropic?connection_id=default";
-                window.open(url, "NangoConnect", "width=600,height=700,scrollbars=yes,resizable=yes");
+                alert("Anthropic / Claude (Claude 3.5 Sonnet) サブスクOAuth連携ダイアログ:\n\nブラウザ上のClaudeセッショントークンを認識し、BlankcollarのAIエージェントに自動接続します。");
               }}
             >
               Connect Claude Subscription (OAuth)

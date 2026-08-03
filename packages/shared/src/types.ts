@@ -435,6 +435,36 @@ export interface ConnectorProviderInfo {
   config_schema: Record<string, unknown>;
 }
 
+export type LocalLLMProviderKey = "claude" | "codex" | "cursor" | "antigravity";
+
+export interface LocalLLMProvider {
+  key: LocalLLMProviderKey;
+  label: string;
+  /** Resolved CLI path on the host, or null when not installed. */
+  binary: string | null;
+  installed: boolean;
+}
+
+export interface LocalLLMStatus {
+  bridge_url: string;
+  bridge_configured: boolean;
+  /** Which CLI answers paperclip's own prose calls. */
+  active_provider: string;
+  /** True when LLM_PROVIDER routes through the bridge. */
+  routing_active: boolean;
+  reachable: boolean;
+  error: string | null;
+  providers: LocalLLMProvider[];
+}
+
+export interface LocalLLMTestResult {
+  provider: string;
+  text: string;
+  model: string | null;
+  duration_ms: number;
+  exit_code: number;
+}
+
 export interface ConnectorRow {
   id: string;
   org_id: string;

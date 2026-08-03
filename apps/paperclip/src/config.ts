@@ -58,8 +58,10 @@ export const config = {
 
   /**
    * Custom / Subscription LLM proxy support & Multica legacy compatibility.
-   * `llmProvider` can be: "portkey" (default) | "custom_proxy" | "fake".
+   * `llmProvider` can be: "portkey" (default) | "custom_proxy" | "local_cli" | "fake".
    * Auto-selects "custom_proxy" if OPENAI_API_KEY, ANTHROPIC_API_KEY, or LLM_API_KEY is present without PORTKEY_API_KEY.
+   * Auto-selects "local_cli" when only the host bridge is configured — that
+   * path spends the operator's CLI subscriptions instead of metered keys.
    */
   llmProvider: (
     env.LLM_PROVIDER ??
@@ -67,8 +69,21 @@ export const config = {
       ? "portkey"
       : env.LLM_API_KEY || env.OPENAI_API_KEY || env.ANTHROPIC_API_KEY || env.LLM_BASE_URL || env.OPENAI_BASE_URL
       ? "custom_proxy"
+      : env.LLM_BRIDGE_TOKEN
+      ? "local_cli"
       : "portkey")
   ).toLowerCase(),
+
+  /**
+   * Local LLM bridge — spawns the vendor CLIs on the host so agents can use
+   * the Claude Pro / ChatGPT Plus / Cursor / Antigravity subscriptions the
+   * operator already pays for. See apps/llm-bridge/README.md.
+   */
+  llmBridgeUrl: env.LLM_BRIDGE_URL ?? "http://host.docker.internal:3010",
+  llmBridgeToken: env.LLM_BRIDGE_TOKEN ?? "",
+  /** Which CLI answers paperclip's own prose calls (briefings, classifier). */
+  llmBridgeProvider: env.LLM_BRIDGE_PROVIDER ?? "claude",
+  llmBridgeTimeoutMs: Number(env.LLM_BRIDGE_TIMEOUT_MS ?? 180_000),
   llmBaseUrl:
     env.LLM_BASE_URL ??
     env.OPENAI_BASE_URL ??
@@ -134,8 +149,16 @@ export function requireConfig(): { fakeLlm: boolean; warnings: string[] } {
   const warnings: string[] = [];
   const usingModelCatalog = config.llmModel.startsWith("@");
   const isCustomProxy = config.llmProvider === "custom_proxy";
+  const isLocalCli = config.llmProvider === "local_cli";
 
-  if (isCustomProxy) {
+  if (isLocalCli) {
+    if (!config.llmBridgeToken) {
+      warnings.push(
+        "LLM_PROVIDER is 'local_cli' but LLM_BRIDGE_TOKEN is unset. Start the bridge " +
+          "with `make llm-bridge` and set the same token in .env. FakeLLM until then.",
+      );
+    }
+  } else if (isCustomProxy) {
     if (!config.llmBaseUrl) {
       warnings.push(
         "LLM_PROVIDER is set to 'custom_proxy' but LLM_BASE_URL is unset. " +
@@ -161,6 +184,10 @@ export function requireConfig(): { fakeLlm: boolean; warnings: string[] } {
     console.warn(`[config] ${w}`);
   }
 
-  const fakeLlm = isCustomProxy ? !config.llmBaseUrl : !config.portkeyApiKey;
+  const fakeLlm = isLocalCli
+    ? !config.llmBridgeToken
+    : isCustomProxy
+    ? !config.llmBaseUrl
+    : !config.portkeyApiKey;
   return { fakeLlm, warnings };
 }

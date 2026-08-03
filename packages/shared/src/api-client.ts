@@ -39,6 +39,8 @@ import type {
   ConnectorRow,
   ConnectorSyncResult,
   Department,
+  LocalLLMStatus,
+  LocalLLMTestResult,
   DecisionRecord,
   DecisionRecordUpsert,
   DispatchAllResult,
@@ -246,6 +248,9 @@ export interface ApiClient {
   syncConnector(id: string): Promise<ConnectorSyncResult>;
   pasteConnector(id: string, body: ConnectorPasteBody): Promise<ConnectorPasteResult>;
   listConnectorArtifacts(id: string): Promise<ConnectorArtifactRow[]>;
+  // -- Local subscription LLM bridge ----
+  getLocalLLMStatus(): Promise<LocalLLMStatus>;
+  testLocalLLMProvider(body: { provider: string; prompt?: string; model?: string }): Promise<LocalLLMTestResult>;
 }
 
 export function createApiClient(opts: ApiClientOpts): ApiClient {
@@ -641,5 +646,8 @@ export function createApiClient(opts: ApiClientOpts): ApiClient {
         "GET",
         `/api/connectors/${encodeURIComponent(id)}/artifacts`,
       ),
+    getLocalLLMStatus: () => request<LocalLLMStatus>("GET", "/api/llm/local/providers"),
+    testLocalLLMProvider: (body) =>
+      request<LocalLLMTestResult>("POST", "/api/llm/local/test", body as unknown as Json),
   };
 }

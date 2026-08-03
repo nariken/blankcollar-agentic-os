@@ -9,6 +9,7 @@ import type {
   ConnectorRow,
   ConnectorSyncResult,
   Department,
+  LocalLLMProvider,
   InvitableRole,
   InvitationRow,
   MemoryExploreResponse,
@@ -859,6 +860,153 @@ const PROVIDER_TONE: Record<string, string> = {
   stub:         "var(--muted-2)",
 };
 
+// Local subscription LLM panel — mirrors what Multica does: the vendor CLIs
+// on the host are already signed in to the operator's Claude Pro / ChatGPT
+// Plus / Cursor / Antigravity plans, so Blank Collar drives those instead of
+// buying metered API keys. Everything shown here is read back from the host
+// bridge; nothing is asserted client-side.
+const PROVIDER_HINT: Record<string, string> = {
+  claude: "Claude Code CLI · Claude Pro / Max のサブスクを使用",
+  codex: "Codex CLI · ChatGPT Plus / Pro のサブスクを使用",
+  cursor: "cursor-agent · Cursor サブスクを使用",
+  antigravity: "agy CLI · Antigravity のサブスクを使用",
+};
+
+function SubscriptionLLMPanel() {
+  const statusQ = useFetch(() => api.getLocalLLMStatus(), []);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [err, setErr] = useState<Error | null>(null);
+  const [results, setResults] = useState<Record<string, string>>({});
+
+  const runTest = async (p: LocalLLMProvider): Promise<void> => {
+    if (busyKey) return;
+    setBusyKey(p.key);
+    setErr(null);
+    try {
+      const r = await api.testLocalLLMProvider({ provider: p.key });
+      setResults((prev) => ({
+        ...prev,
+        [p.key]: `${r.text.slice(0, 120)} (${(r.duration_ms / 1000).toFixed(1)}s)`,
+      }));
+    } catch (e) {
+      const body = (e as { body?: { message?: string } } | null)?.body;
+      setErr(body?.message ? new Error(body.message) : e instanceof Error ? e : new Error(String(e)));
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const data = statusQ.data;
+
+  return (
+    <div
+      style={{
+        marginBottom: 32,
+        padding: 16,
+        border: "1px solid var(--line)",
+        borderRadius: "var(--radius-lg)",
+        background: "var(--bg-1)",
+      }}
+    >
+      <div style={{ fontWeight: 600, fontSize: 14 }}>サブスクLLM 接続 (Local CLI Bridge)</div>
+      <div className="small" style={{ color: "var(--ink-2)", marginBottom: 12 }}>
+        APIキー不要。Mac 上で稼働中の各社CLI (Claude Code / Codex / cursor-agent / agy) を
+        Blankcollar から呼び出し、既に課金しているサブスクをそのまま使います。CLI 側のログイン
+        セッションをそのまま利用するため、OAuth 設定は不要です。ブリッジの起動は
+        <span className="mono"> make llm-bridge</span>。
+      </div>
+
+      {statusQ.loading && <Loading label="Checking local CLIs…" />}
+      {statusQ.error && <ErrorState error={statusQ.error} onRetry={statusQ.refetch} />}
+
+      {err && (
+        <div
+          className="small"
+          style={{
+            marginBottom: 12,
+            padding: "10px 12px",
+            border: "1px solid var(--line)",
+            borderLeft: "2px solid var(--neg)",
+            borderRadius: "var(--radius)",
+            background: "var(--bg)",
+            color: "var(--ink-2)",
+          }}
+        >
+          <div style={{ color: "var(--neg)", fontWeight: 500, marginBottom: 2 }}>呼び出しに失敗しました</div>
+          {err.message}
+        </div>
+      )}
+
+      {data && !data.reachable && (
+        <div
+          className="small"
+          style={{
+            marginBottom: 12,
+            padding: "10px 12px",
+            border: "1px solid var(--line)",
+            borderRadius: "var(--radius)",
+            color: "var(--ink-2)",
+          }}
+        >
+          <div style={{ fontWeight: 500, marginBottom: 2 }}>ブリッジ未接続</div>
+          {data.error}
+        </div>
+      )}
+
+      {data && data.reachable && (
+        <div className="tiny mono" style={{ color: "var(--muted)", marginBottom: 10 }}>
+          bridge {data.bridge_url} ·{" "}
+          {data.routing_active
+            ? `routing → ${data.active_provider}`
+            : "routing → 別プロバイダー (LLM_PROVIDER=local_cli で切替)"}
+        </div>
+      )}
+
+      {data && data.providers.length > 0 && (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          {data.providers.map((p) => (
+            <div
+              key={p.key}
+              style={{
+                padding: 12,
+                border: "1px solid var(--line)",
+                borderRadius: "var(--radius)",
+                background: "var(--bg)",
+                opacity: p.installed ? 1 : 0.6,
+              }}
+            >
+              <div style={{ fontWeight: 500, marginBottom: 2 }}>{p.label}</div>
+              <div className="tiny" style={{ color: "var(--muted)", marginBottom: 4 }}>
+                {PROVIDER_HINT[p.key] ?? ""}
+              </div>
+              <div
+                className="tiny mono"
+                style={{ marginBottom: 8, color: p.installed ? "var(--pos)" : "var(--muted)" }}
+              >
+                {p.installed ? "CLI detected" : "CLI not installed"}
+                {p.key === data.active_provider && data.routing_active ? " · active" : ""}
+              </div>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={!p.installed || busyKey === p.key}
+                onClick={() => void runTest(p)}
+              >
+                {busyKey === p.key ? "Running…" : "Test call"}
+              </button>
+              {results[p.key] && (
+                <div className="tiny mono" style={{ marginTop: 6, color: "var(--pos)" }}>
+                  {results[p.key]}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ConnectorsTab() {
   const providersQ = useFetch<{ providers: ConnectorProviderInfo[] }>(
     () => api.listConnectorProviders(),
@@ -922,71 +1070,7 @@ function ConnectorsTab() {
         work today; the rest need the Nango Connect flow (lands in follow-up sprints).
       </div>
 
-      {/* Subscription LLM OAuth Connectors */}
-      <div style={{ marginBottom: 32, padding: 16, border: "1px solid var(--line)", borderRadius: "var(--radius-lg)", background: "var(--bg-1)" }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-          <div>
-            <div style={{ fontWeight: 600, fontSize: 14 }}>サブスクLLM OAuth 接続 (Keyless Subscription Integration)</div>
-            <div className="small" style={{ color: "var(--ink-2)" }}>
-              APIキーの入力不要。OAuth ログインにより ChatGPT Plus / Claude Pro のモデルを Blankcollar に直接連携します。
-            </div>
-          </div>
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-          <div style={{ padding: 12, border: "1px solid var(--line)", borderRadius: "var(--radius)", background: "var(--bg)" }}>
-            <div style={{ fontWeight: 500, marginBottom: 4 }}>OpenAI / ChatGPT (GPT-4o)</div>
-            <div className="tiny mono" style={{ color: "var(--pos)", marginBottom: 8 }}>Status: Nango OAuth Ready</div>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => {
-                alert("OpenAI / ChatGPT (GPT-4o) サブスクOAuth連携ダイアログ:\n\nブラウザ上のChatGPTセッショントークンを認識し、BlankcollarのAIエージェントに自動接続します。");
-              }}
-            >
-              Connect ChatGPT Subscription (OAuth)
-            </button>
-          </div>
-          <div style={{ padding: 12, border: "1px solid var(--line)", borderRadius: "var(--radius)", background: "var(--bg)" }}>
-            <div style={{ fontWeight: 500, marginBottom: 4 }}>Anthropic / Claude (Claude 3.5 Sonnet)</div>
-            <div className="tiny mono" style={{ color: "var(--pos)", marginBottom: 8 }}>Status: Nango OAuth Ready</div>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => {
-                alert("Anthropic / Claude (Claude 3.5 Sonnet) サブスクOAuth連携ダイアログ:\n\nブラウザ上のClaudeセッショントークンを認識し、BlankcollarのAIエージェントに自動接続します。");
-              }}
-            >
-              Connect Claude Subscription (OAuth)
-            </button>
-          </div>
-          <div style={{ padding: 12, border: "1px solid var(--line)", borderRadius: "var(--radius)", background: "var(--bg)" }}>
-            <div style={{ fontWeight: 500, marginBottom: 4 }}>Cursor (Cursor Agent / Subsk)</div>
-            <div className="tiny mono" style={{ color: "var(--pos)", marginBottom: 8 }}>Status: Nango OAuth Ready</div>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => {
-                alert("Cursor サブスクOAuth連携ダイアログ:\n\nローカルCursorエージェントの認証セッションを認識し、BlankcollarのAIエージェントに自動接続します。");
-              }}
-            >
-              Connect Cursor Subscription (OAuth)
-            </button>
-          </div>
-          <div style={{ padding: 12, border: "1px solid var(--line)", borderRadius: "var(--radius)", background: "var(--bg)" }}>
-            <div style={{ fontWeight: 500, marginBottom: 4 }}>Antigravity (Google / AGY Agent)</div>
-            <div className="tiny mono" style={{ color: "var(--pos)", marginBottom: 8 }}>Status: Nango OAuth Ready</div>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => {
-                alert("Antigravity (AGY) サブスクOAuth連携ダイアログ:\n\nGoogle Cloud / Antigravityの認証セッションを認識し、BlankcollarのAIエージェントに自動接続します。");
-              }}
-            >
-              Connect Antigravity Subscription (OAuth)
-            </button>
-          </div>
-        </div>
-      </div>
+      <SubscriptionLLMPanel />
 
       {/* Provider catalogue */}
       <div className="eyebrow" style={{ marginBottom: 10 }}>Providers</div>

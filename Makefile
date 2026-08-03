@@ -149,6 +149,15 @@ restore: ## Restore from a backup tarball (usage: make restore TARBALL=./backups
 # Runs from $HOME so it doesn't pick up our project's .env (which has Docker-
 # only hostnames like postgres:5432 that crash native paperclipai).
 # -----------------------------------------------------------------------------
+.PHONY: llm-bridge
+llm-bridge: ## Run the local LLM bridge so agents can use your CLI subscriptions (Ctrl+C to stop)
+	@command -v node >/dev/null || { echo "Node.js not found — install with: brew install node"; exit 1; }
+	@[ -n "$$LLM_BRIDGE_TOKEN" ] || grep -q '^LLM_BRIDGE_TOKEN=.\+' .env 2>/dev/null || { \
+		echo "LLM_BRIDGE_TOKEN is unset. Generate one with: openssl rand -hex 32"; \
+		echo "Then put it in .env (LLM_BRIDGE_TOKEN=…) and re-run this target."; exit 1; }
+	@echo "→ Local LLM bridge on :$${LLM_BRIDGE_PORT:-3010}. Ctrl+C to stop."
+	@set -a; [ -f .env ] && . ./.env; set +a; exec node apps/llm-bridge/server.mjs
+
 .PHONY: paperclip
 paperclip: ## Launch real Paperclip command centre natively at :3100 (Ctrl+C to stop)
 	@command -v node >/dev/null || { echo "Node.js not found — install with: brew install node"; exit 1; }

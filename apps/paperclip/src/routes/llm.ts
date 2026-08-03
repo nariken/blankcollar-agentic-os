@@ -1,18 +1,29 @@
 /**
- * Read-only views over `ops.llm_call_log`.
+ * Read-only views over `ops.llm_call_log`, plus the local subscription
+ * bridge status surface.
  *
- *   GET /api/llm/calls?limit=50          recent LLM calls
- *   GET /api/llm/summary?hours=24        rolled-up totals (calls,
- *                                         tokens, latency, by model)
+ *   GET  /api/llm/calls?limit=50          recent LLM calls
+ *   GET  /api/llm/summary?hours=24        rolled-up totals (calls,
+ *                                          tokens, latency, by model)
+ *   GET  /api/llm/local/providers         which vendor CLIs the host bridge sees
+ *   POST /api/llm/local/test              one-shot round trip through a CLI
  *
- * Writes happen inside the gateway's `recordLlmCall()` helper. This file
- * is the read surface — `bc llm` and the future console use it.
+ * Writes to the call log happen inside the gateway's `recordLlmCall()`
+ * helper. This file is the read surface — `bc llm` and the console use it.
  */
 
 import type { FastifyInstance } from "fastify";
 
+import { audit } from "../audit.js";
+import { config } from "../config.js";
 import { withOrgScope } from "../db.js";
 import { resolveCallerScope } from "../scope.js";
+import {
+  bridgeChat,
+  BridgeNotConfiguredError,
+  BridgeUnreachableError,
+  listBridgeProviders,
+} from "../llm/bridge.js";
 
 type CallRow = {
   id: string;
@@ -133,4 +144,72 @@ export async function llmRoutes(app: FastifyInstance): Promise<void> {
       };
     });
   });
+
+  // -- local subscription bridge -------------------------------------------
+  // Everything here reflects the host's actual state: which CLIs are
+  // installed and whether a real round trip works. Nothing is asserted
+  // locally, so the console can't claim a subscription is wired when it
+  // isn't.
+  app.get("/api/llm/local/providers", async () => {
+    const base = {
+      bridge_url: config.llmBridgeUrl,
+      bridge_configured: !!config.llmBridgeToken,
+      active_provider: config.llmBridgeProvider,
+      routing_active: config.llmProvider === "local_cli",
+    };
+    if (!config.llmBridgeToken) {
+      return { ...base, reachable: false, error: new BridgeNotConfiguredError().message, providers: [] };
+    }
+    try {
+      return { ...base, reachable: true, error: null, providers: await listBridgeProviders() };
+    } catch (err) {
+      return {
+        ...base,
+        reachable: false,
+        error: err instanceof Error ? err.message : String(err),
+        providers: [],
+      };
+    }
+  });
+
+  app.post<{ Body: { provider?: string; prompt?: string; model?: string } }>(
+    "/api/llm/local/test",
+    async (req, reply) => {
+      const provider = req.body?.provider;
+      if (!provider) return reply.code(400).send({ error: "invalid_body", message: "provider is required" });
+
+      const scope = await resolveCallerScope(req);
+      try {
+        const result = await bridgeChat({
+          provider,
+          prompt: req.body?.prompt?.trim() || "Reply with exactly: BRIDGE OK",
+          model: req.body?.model ?? null,
+        });
+        await withOrgScope(scope.org_id, (client) =>
+          audit(
+            {
+              scope,
+              action: "llm.local.test",
+              target_type: "llm_provider",
+              target_id: provider,
+              metadata: { duration_ms: result.duration_ms, model: result.model },
+            },
+            client,
+          ),
+        );
+        return result;
+      } catch (err) {
+        if (err instanceof BridgeNotConfiguredError) {
+          return reply.code(503).send({ error: "bridge_not_configured", message: err.message });
+        }
+        if (err instanceof BridgeUnreachableError) {
+          return reply.code(503).send({ error: "bridge_unreachable", message: err.message });
+        }
+        return reply.code(502).send({
+          error: "provider_failed",
+          message: err instanceof Error ? err.message : String(err),
+        });
+      }
+    },
+  );
 }

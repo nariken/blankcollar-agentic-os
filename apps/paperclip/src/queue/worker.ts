@@ -123,7 +123,20 @@ export class Worker {
     if (!claim) return;
     const { run, goal } = claim;
 
-    const subtask = (run.input as { subtask?: SubtaskShape }).subtask;
+    const inputObj = (run.input ?? {}) as Record<string, unknown>;
+    const subtask =
+      (inputObj.subtask as SubtaskShape | undefined) ??
+      (inputObj.subtask_id || inputObj.title
+        ? {
+            id: (inputObj.subtask_id as string) ?? (inputObj.id as string),
+            subtask_id: (inputObj.subtask_id as string) ?? (inputObj.id as string),
+            title: (inputObj.title as string) ?? "",
+            instruction: (inputObj.instruction as string) ?? "",
+            agent_kind: (inputObj.agent_kind as string) ?? "hermes",
+            skill_slug: (inputObj.skill_slug as string | null) ?? null,
+          }
+        : undefined);
+
     if (!subtask) {
       await this.fail(run.id, goal, "missing subtask in input");
       return;
@@ -172,8 +185,9 @@ export class Worker {
       return md && md.length > 0 ? md : null;
     });
 
+    const currentInput = subtask.input ?? {};
     const subtaskWithContext = goalContext
-      ? { ...subtask, input: { ...subtask.input, goal_context: goalContext } }
+      ? { ...subtask, input: { ...currentInput, goal_context: goalContext } }
       : subtask;
 
     try {
@@ -394,11 +408,16 @@ export class Worker {
 }
 
 type SubtaskShape = {
-  index: number;
+  id?: string;
+  subtask_id?: string;
+  index?: number;
+  ordinal?: number;
   title: string;
-  description: string;
-  input: Record<string, unknown>;
+  description?: string;
+  instruction?: string;
+  input?: Record<string, unknown>;
   agent_kind?: string;
+  skill_slug?: string | null;
 };
 
 /** Shared goal envelope used across succeed/fail/cancelLocal/poll. */

@@ -262,7 +262,11 @@ export function createApiClient(opts: ApiClientOpts): ApiClient {
       if (token) reqHeaders.Authorization = `Bearer ${token}`;
     }
     const init: RequestInit = { method, headers: reqHeaders };
-    if (body !== undefined) init.body = JSON.stringify(body);
+    if (body !== undefined) {
+      init.body = JSON.stringify(body);
+    } else if (method === "POST" || method === "PUT" || method === "PATCH") {
+      init.body = "{}";
+    }
     const res = await fetcher(`${base}${path}`, init);
     if (res.status === 204) return undefined as unknown as T;
 

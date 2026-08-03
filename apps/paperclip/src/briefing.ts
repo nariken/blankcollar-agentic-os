@@ -74,12 +74,12 @@ export async function composeBriefing(
       [orgId],
     ),
     query<RunRollup>(
-      `SELECT status, count(*)::text AS ct
+      `SELECT r.status, count(*)::text AS ct
          FROM ops.run r
          JOIN ops.goal g ON g.id = r.goal_id
         WHERE g.org_id = $1
           AND r.created_at >= $2
-        GROUP BY status`,
+        GROUP BY r.status`,
       [orgId, periodStart.toISOString()],
     ),
     query<CountRow>(

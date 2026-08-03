@@ -25,6 +25,29 @@ type Props = {
   onAfterArchive?: () => void;
 };
 
+class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean; error: Error | null }> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, error };
+  }
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    console.error("GoalDetail ErrorBoundary caught error:", error, errorInfo);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="page" style={{ padding: 24 }}>
+          <ErrorState error={this.state.error ?? new Error("Goal detail render error")} />
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export function GoalDetail({ goalId, onAfterArchive }: Props) {
   if (!goalId) {
     return (
@@ -33,7 +56,11 @@ export function GoalDetail({ goalId, onAfterArchive }: Props) {
       </div>
     );
   }
-  return <GoalDetailInner goalId={goalId} onAfterArchive={onAfterArchive} />;
+  return (
+    <ErrorBoundary>
+      <GoalDetailInner goalId={goalId} onAfterArchive={onAfterArchive} />
+    </ErrorBoundary>
+  );
 }
 
 function GoalDetailInner({
@@ -45,6 +72,9 @@ function GoalDetailInner({
 }) {
   const goalQ = useFetch<GoalWithDetail>(() => api.getGoal(goalId), [goalId]);
   const runsQ = useFetch<Run[]>(() => api.listRuns({ goalId }), [goalId]);
+  const [archiving, setArchiving] = useState(false);
+  const [archiveErr, setArchiveErr] = useState<string | null>(null);
+  const [drilldownRunId, setDrilldownRunId] = useState<string | null>(null);
 
   if (goalQ.loading) {
     return (
@@ -80,10 +110,6 @@ function GoalDetailInner({
       console.warn("cancel failed", err);
     }
   };
-
-  const [archiving, setArchiving] = useState(false);
-  const [archiveErr, setArchiveErr] = useState<string | null>(null);
-  const [drilldownRunId, setDrilldownRunId] = useState<string | null>(null);
 
   const onArchive = async (): Promise<void> => {
     if (archiving) return;
@@ -158,10 +184,10 @@ function GoalDetailInner({
 
           <GoalMemorySection goalId={g.id} runs={runs} />
 
-          {(g.kind === "standing" || g.key_results.length > 0) && (
+          {(g.kind === "standing" || (g.key_results?.length ?? 0) > 0) && (
             <KeyResultsSection
               goalId={g.id}
-              keyResults={g.key_results}
+              keyResults={g.key_results ?? []}
               onChanged={goalQ.refetch}
             />
           )}
@@ -211,7 +237,7 @@ function GoalDetailInner({
         <div className="right">
           <div className="rail-section">
             <div className="eyebrow" style={{ marginBottom: 10 }}>Working on this</div>
-            {g.contributors.length === 0 ? (
+            {(!g.contributors || g.contributors.length === 0) ? (
               <div className="tiny" style={{ color: "var(--muted)" }}>No contributors yet.</div>
             ) : (
               g.contributors.map((c, i) => (

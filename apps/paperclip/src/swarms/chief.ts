@@ -23,7 +23,7 @@
  * lifecycle in `ops.goal.metadata.plan`.
  */
 
-import { chatComplete, GatewayError } from "../llm/gateway.js";
+import { chatComplete } from "../llm/gateway.js";
 import { config } from "../config.js";
 
 export type ChiefStep = {
@@ -81,8 +81,9 @@ JSON shape:
 }`;
 
 export async function chiefDecompose(input: ChiefInput): Promise<ChiefPlan> {
+  const isDummyKey = config.portkeyApiKey?.includes("dummy") ?? false;
   const portkeyConfigured =
-    !!config.portkeyApiKey && !!config.portkeyVirtualKeyAnthropic;
+    !!config.portkeyApiKey && !isDummyKey && !!config.portkeyVirtualKeyAnthropic;
 
   if (!portkeyConfigured) {
     return fallbackDecompose(input);
@@ -114,12 +115,10 @@ export async function chiefDecompose(input: ChiefInput): Promise<ChiefPlan> {
     model = resp.model;
     parsed = parseLooseJson(resp.text);
   } catch (err) {
-    if (err instanceof GatewayError) {
-      const fb = fallbackDecompose(input);
-      fb.warnings.unshift(`Chief LLM failed (${err.message}); used deterministic fallback.`);
-      return { ...fb, llm_provider: "portkey", llm_model: model };
-    }
-    throw err;
+    const msg = err instanceof Error ? err.message : String(err);
+    const fb = fallbackDecompose(input);
+    fb.warnings.unshift(`Chief LLM failed (${msg}); used deterministic fallback.`);
+    return { ...fb, llm_provider: "portkey", llm_model: model };
   }
 
   const sanitized = sanitiseChiefPlan(parsed, input);

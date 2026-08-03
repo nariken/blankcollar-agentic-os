@@ -78,6 +78,8 @@ async function main(): Promise<void> {
   const corsOrigins = new Set<string>([
     "http://localhost:3000",
     "http://127.0.0.1:3000",
+    "http://localhost:3005",
+    "http://127.0.0.1:3005",
   ]);
   for (const o of (process.env.WEBSITE_PUBLIC_URL ?? "").split(",")) {
     const trimmed = o.trim();

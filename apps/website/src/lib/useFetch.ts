@@ -17,6 +17,9 @@ export function useFetch<T>(
   );
   const [tick, setTick] = useState(0);
   const mounted = useRef(true);
+  const loaderRef = useRef(loader);
+  loaderRef.current = loader;
+
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -24,9 +27,11 @@ export function useFetch<T>(
     };
   }, []);
 
+  const depsKey = JSON.stringify(deps);
+
   useEffect(() => {
     setState((s) => ({ ...s, loading: true, error: null }));
-    loader()
+    loaderRef.current()
       .then((data) => {
         if (!mounted.current) return;
         setState({ data, error: null, loading: false });
@@ -36,8 +41,7 @@ export function useFetch<T>(
         const error = err instanceof Error ? err : new Error(String(err));
         setState((prev) => ({ data: prev.data, error, loading: false }));
       });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, tick]);
+  }, [depsKey, tick]);
 
   return { ...state, refetch: () => setTick((t) => t + 1) };
 }

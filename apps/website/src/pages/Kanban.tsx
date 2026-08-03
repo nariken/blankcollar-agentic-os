@@ -163,9 +163,9 @@ export function Kanban({ onOpenGoal }: Props) {
                   display: "flex",
                   flexDirection: "column",
                   background: isOver
-                    ? "color-mix(in srgb, var(--ink) 5%, var(--bg))"
+                    ? "var(--bg-1)"
                     : c.id === "paused"
-                      ? "color-mix(in srgb, var(--warn) 4%, var(--bg))"
+                      ? "var(--bg-1)"
                       : "var(--bg)",
                   transition: "background 0.1s",
                 }}

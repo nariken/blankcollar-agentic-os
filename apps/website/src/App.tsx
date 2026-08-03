@@ -14,7 +14,6 @@ import { Kanban } from "./pages/Kanban";
 import { Settings } from "./pages/Settings";
 import { Print } from "./pages/Print";
 import { Mobile } from "./pages/Mobile";
-import { goals } from "./data/fixtures";
 import { CommandPalette } from "./lib/cmdk";
 import { GoalComposer } from "./components/GoalComposer";
 import { InviteAccept } from "./components/InviteAccept";
@@ -226,8 +225,7 @@ export default function App() {
 
   const crumbs = (() => {
     if (page === "goal") {
-      const g = goals.find((x) => x.id === goalId);
-      return ["Goals", g ? g.id : "Goal"];
+      return ["Goals", goalId ? goalId.slice(0, 8) : "Goal"];
     }
     return CRUMBS[page] ?? ["Studio"];
   })();

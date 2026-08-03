@@ -26,6 +26,10 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
   },
+  build: {
+    minify: false,
+    sourcemap: true,
+  },
   preview: {
     host: true,
     port: 5173,

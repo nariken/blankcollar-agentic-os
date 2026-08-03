@@ -164,6 +164,14 @@ async function queueSubtasks(
           instruction: s.instruction,
           agent_kind: s.agent_kind,
           skill_slug: s.skill_slug,
+          subtask: {
+            id: s.id,
+            subtask_id: s.id,
+            title: s.title,
+            instruction: s.instruction,
+            agent_kind: s.agent_kind,
+            skill_slug: s.skill_slug,
+          },
         }),
       ],
     );

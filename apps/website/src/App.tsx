@@ -21,6 +21,7 @@ import { OnboardingWizard } from "./components/OnboardingWizard";
 import { api } from "./lib/api";
 import { useAuth } from "./lib/auth";
 import { AuthGate } from "./pages/AuthGate";
+import { I18nProvider, useTranslation } from "./lib/i18n";
 import {
   DEFAULT_TWEAKS,
   TweakRadio,
@@ -43,20 +44,8 @@ export type PageId =
   | "kanban"
   | "settings";
 
-const CRUMBS: Record<Exclude<PageId, "goal">, string[]> = {
-  dashboard: ["Studio", "Dashboard"],
-  goals: ["Goals"],
-  brain: ["Company brain"],
-  team: ["Team"],
-  skills: ["Skills"],
-  tools: ["Tools & MCPs"],
-  activity: ["Activity"],
-  inbox: ["Inbox"],
-  kanban: ["Studio", "Board"],
-  settings: ["Settings"],
-};
-
-export default function App() {
+function AppInner() {
+  const { t } = useTranslation();
   const auth = useAuth();
   const [tweaks, setTweak] = useTweaks(DEFAULT_TWEAKS);
   const [page, setPage] = useState<PageId>("dashboard");
@@ -73,6 +62,11 @@ export default function App() {
   const [printMode, setPrintMode] = useState<boolean>(
     typeof window !== "undefined" && window.location.hash.replace(/^#\/?/, "") === "print",
   );
+
+  const crumbs = page === "goal"
+    ? [t("nav.goals"), goalId ?? ""]
+    : (t(`crumbs.${page}`) as any instanceof Array ? (t(`crumbs.${page}`) as any) : [t(`nav.${page}`)]);
+
 
   useEffect(() => {
     document.documentElement.dataset.theme = tweaks.theme;
@@ -225,9 +219,9 @@ export default function App() {
 
   const crumbs = (() => {
     if (page === "goal") {
-      return ["Goals", goalId ? goalId.slice(0, 8) : "Goal"];
+      return [t("nav.goals"), goalId ? goalId.slice(0, 8) : "Goal"];
     }
-    return CRUMBS[page] ?? ["Studio"];
+    return [t(`nav.${page}`)];
   })();
 
   let content: ReactElement;
@@ -420,3 +414,12 @@ export default function App() {
     </>
   );
 }
+
+export default function App() {
+  return (
+    <I18nProvider>
+      <AppInner />
+    </I18nProvider>
+  );
+}
+

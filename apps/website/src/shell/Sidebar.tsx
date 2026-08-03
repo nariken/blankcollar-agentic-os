@@ -4,20 +4,21 @@ import { I, ChannelMark, BrandLockup, type IconName } from "../icons";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useFetch } from "../lib/useFetch";
+import { useTranslation } from "../lib/i18n";
 import type { PageId } from "../App";
 
-export type NavItem = { id: PageId; label: string; icon: IconName; count?: string };
+export type NavItem = { id: PageId; labelKey: string; icon: IconName; count?: string };
 
 export const NAV: NavItem[] = [
-  { id: "dashboard", label: "Dashboard", icon: "home" },
-  { id: "kanban", label: "Board", icon: "kanban" },
-  { id: "goals", label: "Goals", icon: "target", count: "12" },
-  { id: "brain", label: "Company Brain", icon: "brain" },
-  { id: "team", label: "Team", icon: "users", count: "13" },
-  { id: "skills", label: "Skills Library", icon: "skills" },
-  { id: "tools", label: "Tools & MCPs", icon: "plug", count: "21" },
-  { id: "activity", label: "Activity", icon: "activity" },
-  { id: "inbox", label: "Inbox", icon: "inbox", count: "3" },
+  { id: "dashboard", labelKey: "nav.dashboard", icon: "home" },
+  { id: "kanban", labelKey: "nav.kanban", icon: "kanban" },
+  { id: "goals", labelKey: "nav.goals", icon: "target", count: "12" },
+  { id: "brain", labelKey: "nav.brain", icon: "brain" },
+  { id: "team", labelKey: "nav.team", icon: "users", count: "13" },
+  { id: "skills", labelKey: "nav.skills", icon: "skills" },
+  { id: "tools", labelKey: "nav.tools", icon: "plug", count: "21" },
+  { id: "activity", labelKey: "nav.activity", icon: "activity" },
+  { id: "inbox", labelKey: "nav.inbox", icon: "inbox", count: "3" },
 ];
 
 const PROJECTS = [
@@ -41,6 +42,7 @@ type Props = {
 };
 
 export function Sidebar({ page, setPage, role }: Props) {
+  const { t } = useTranslation();
   const auth = useAuth();
   const whoamiQ = useFetch<Whoami>(() => api.whoami(), []);
   const me = whoamiQ.data;
@@ -77,7 +79,7 @@ export function Sidebar({ page, setPage, role }: Props) {
       </div>
 
       <div className="nav-section">
-        <div className="nav-label">Workspace</div>
+        <div className="nav-label">{t("nav.studio")}</div>
         {NAV.map((n) => (
           <div
             key={n.id}
@@ -85,7 +87,7 @@ export function Sidebar({ page, setPage, role }: Props) {
             onClick={() => setPage(n.id)}
           >
             <I name={n.icon} className="ico" />
-            <span>{n.label}</span>
+            <span>{t(n.labelKey)}</span>
             {n.count && <span className="count">{n.count}</span>}
           </div>
         ))}

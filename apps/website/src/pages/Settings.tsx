@@ -33,9 +33,11 @@ import { api } from "../lib/api";
 import { relativeTime } from "../lib/format";
 import { useFetch } from "../lib/useFetch";
 import { Empty, ErrorState, InlineError, Loading } from "../components/States";
+import { useTranslation, type Language } from "../lib/i18n";
 
 type SectionId =
   | "overview"
+  | "language"
   | "onboarding"
   | "memory"
   | "autonomy"
@@ -50,21 +52,22 @@ type SectionId =
   | "channels"
   | "billing";
 
-const SECTIONS: { id: SectionId; label: string }[] = [
-  { id: "overview",    label: "Overview" },
-  { id: "onboarding",  label: "Onboarding" },
-  { id: "memory",      label: "Memory" },
-  { id: "autonomy",    label: "Autonomy" },
-  { id: "safeguards",  label: "Safeguards" },
-  { id: "connectors",  label: "Connectors" },
-  { id: "performance", label: "Performance" },
-  { id: "people",      label: "People & roles" },
-  { id: "governance",  label: "Governance" },
-  { id: "budgets",     label: "Budgets" },
-  { id: "presets",     label: "Industry preset" },
-  { id: "policies",    label: "Agent policies" },
-  { id: "channels",    label: "Channels" },
-  { id: "billing",     label: "Billing" },
+const SECTIONS: { id: SectionId; labelKey: string }[] = [
+  { id: "overview",    labelKey: "nav.settings" },
+  { id: "language",    labelKey: "settings.languageTitle" },
+  { id: "onboarding",  labelKey: "Onboarding" },
+  { id: "memory",      labelKey: "Memory" },
+  { id: "autonomy",    labelKey: "Autonomy" },
+  { id: "safeguards",  labelKey: "Safeguards" },
+  { id: "connectors",  labelKey: "Connectors" },
+  { id: "performance", labelKey: "Performance" },
+  { id: "people",      labelKey: "People & roles" },
+  { id: "governance",  labelKey: "Governance" },
+  { id: "budgets",     labelKey: "Budgets" },
+  { id: "presets",     labelKey: "Industry preset" },
+  { id: "policies",    labelKey: "Agent policies" },
+  { id: "channels",    labelKey: "Channels" },
+  { id: "billing",     labelKey: "Billing" },
 ];
 
 const DEFAULT_ORG_SLUG: string =
@@ -76,18 +79,18 @@ type Props = {
 };
 
 export function Settings({ onOpenOnboarding }: Props = {}) {
+  const { t } = useTranslation();
   const [section, setSection] = useState<SectionId>("overview");
   return (
     <div className="page">
       <div className="page-head">
         <div className="meta">
-          <div className="editorial-eyebrow">Studio settings</div>
+          <div className="editorial-eyebrow">{t("settings.title")}</div>
           <div className="titlerow">
-            <div className="h1">How the studio runs.</div>
+            <div className="h1">{t("settings.title")}</div>
           </div>
           <div className="small" style={{ maxWidth: 620, marginTop: 4 }}>
-            The rules of your company. What your team can decide alone, what needs your sign-off,
-            how money flows, and who can see what.
+            {t("settings.subtitle")}
           </div>
         </div>
       </div>
@@ -113,13 +116,14 @@ export function Settings({ onOpenOnboarding }: Props = {}) {
               className={`nav-item ${section === s.id ? "active" : ""}`}
               onClick={() => setSection(s.id)}
             >
-              <span>{s.label}</span>
+              <span>{t(s.labelKey)}</span>
             </div>
           ))}
         </div>
 
         <div style={{ padding: "var(--pad-y) var(--pad-x)", overflow: "auto" }}>
           {section === "overview"    && <OverviewTab />}
+          {section === "language"    && <LanguageTab />}
           {section === "onboarding"  && <OnboardingTab onReopen={onOpenOnboarding} />}
           {section === "memory"      && <MemoryTab />}
           {section === "autonomy"    && <AutonomyTab />}
@@ -136,6 +140,44 @@ export function Settings({ onOpenOnboarding }: Props = {}) {
         </div>
       </div>
     </div>
+  );
+}
+
+function LanguageTab() {
+  const { language, setLanguage, t } = useTranslation();
+
+  return (
+    <Section>
+      <div className="h3" style={{ marginBottom: 8 }}>{t("settings.languageTitle")}</div>
+      <div className="small" style={{ color: "var(--ink-2)", marginBottom: 24, maxWidth: 620 }}>
+        {t("settings.languageDesc")}
+      </div>
+
+      <div className="card" style={{ padding: 20, maxWidth: 500 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 12, cursor: "pointer" }}>
+            <input
+              type="radio"
+              name="lang"
+              value="ja"
+              checked={language === "ja"}
+              onChange={() => setLanguage("ja")}
+            />
+            <span style={{ fontSize: 14, fontWeight: 500 }}>{t("settings.langJa")}</span>
+          </label>
+          <label style={{ display: "flex", alignItems: "center", gap: 12, cursor: "pointer" }}>
+            <input
+              type="radio"
+              name="lang"
+              value="en"
+              checked={language === "en"}
+              onChange={() => setLanguage("en")}
+            />
+            <span style={{ fontSize: 14, fontWeight: 500 }}>{t("settings.langEn")}</span>
+          </label>
+        </div>
+      </div>
+    </Section>
   );
 }
 

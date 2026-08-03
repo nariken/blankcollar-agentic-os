@@ -31,13 +31,36 @@ class Settings(BaseSettings):
         default="https://api.portkey.ai/v1", alias="PORTKEY_BASE_URL"
     )
 
-    # Custom / Subscription LLM proxy support
+    # Custom / Subscription LLM proxy support & Multica legacy compatibility
     llm_provider: str = Field(default="portkey", alias="LLM_PROVIDER")
     llm_base_url: str | None = Field(default=None, alias="LLM_BASE_URL")
     llm_api_key: str | None = Field(default=None, alias="LLM_API_KEY")
+    openai_api_key: str | None = Field(default=None, alias="OPENAI_API_KEY")
+    anthropic_api_key: str | None = Field(default=None, alias="ANTHROPIC_API_KEY")
+    openai_base_url: str | None = Field(default=None, alias="OPENAI_BASE_URL")
 
-    # Model + token budget for the agent loop.
-    model: str = Field(default="claude-sonnet-4-6", alias="HERMES_MODEL")
+    @property
+    def effective_api_key(self) -> str | None:
+        return self.llm_api_key or self.openai_api_key or self.anthropic_api_key
+
+    @property
+    def effective_base_url(self) -> str | None:
+        return self.llm_base_url or self.openai_base_url
+
+    # Model + token budget for the agent loop & Multica legacy compatibility.
+    llm_model: str | None = Field(default=None, alias="LLM_MODEL")
+    openai_model: str | None = Field(default=None, alias="OPENAI_MODEL")
+    generic_model: str | None = Field(default=None, alias="MODEL")
+    hermes_model: str = Field(default="claude-sonnet-4-6", alias="HERMES_MODEL")
+
+    @property
+    def effective_model(self) -> str:
+        return self.llm_model or self.openai_model or self.generic_model or self.hermes_model
+
+    @property
+    def model(self) -> str:
+        return self.effective_model
+
     max_tokens: int = Field(default=1024, alias="HERMES_MAX_TOKENS")
 
     # Budget per run (soft cap; hard cap applied when set above 0)

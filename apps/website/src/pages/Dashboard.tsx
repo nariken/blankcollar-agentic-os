@@ -933,13 +933,7 @@ function BrainMini({ graph }: { graph: BrainGraph | null }) {
 
 // ─── helpers ───────────────────────────────────────────────────────────
 
-function timeOfDay(): string {
-  const h = new Date().getHours();
-  if (h < 5) return "evening";
-  if (h < 12) return "morning";
-  if (h < 17) return "afternoon";
-  return "evening";
-}
+
 
 function Hint({ children }: { children: React.ReactNode }) {
   return <div className="empty-hint">{children}</div>;

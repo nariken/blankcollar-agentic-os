@@ -62,12 +62,6 @@ function AppInner() {
   const [printMode, setPrintMode] = useState<boolean>(
     typeof window !== "undefined" && window.location.hash.replace(/^#\/?/, "") === "print",
   );
-
-  const crumbs = page === "goal"
-    ? [t("nav.goals"), goalId ?? ""]
-    : (t(`crumbs.${page}`) as any instanceof Array ? (t(`crumbs.${page}`) as any) : [t(`nav.${page}`)]);
-
-
   useEffect(() => {
     document.documentElement.dataset.theme = tweaks.theme;
     document.documentElement.dataset.density = tweaks.density;

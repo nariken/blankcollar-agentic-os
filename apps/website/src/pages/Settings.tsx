@@ -33,7 +33,7 @@ import { api } from "../lib/api";
 import { relativeTime } from "../lib/format";
 import { useFetch } from "../lib/useFetch";
 import { Empty, ErrorState, InlineError, Loading } from "../components/States";
-import { useTranslation, type Language } from "../lib/i18n";
+import { useTranslation } from "../lib/i18n";
 
 type SectionId =
   | "overview"

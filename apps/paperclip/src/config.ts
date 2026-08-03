@@ -57,18 +57,31 @@ export const config = {
   portkeyBaseUrl: env.PORTKEY_BASE_URL ?? "https://api.portkey.ai/v1",
 
   /**
-   * Custom / Subscription LLM proxy support.
+   * Custom / Subscription LLM proxy support & Multica legacy compatibility.
    * `llmProvider` can be: "portkey" (default) | "custom_proxy" | "fake".
+   * Auto-selects "custom_proxy" if OPENAI_API_KEY, ANTHROPIC_API_KEY, or LLM_API_KEY is present without PORTKEY_API_KEY.
    */
-  llmProvider: (env.LLM_PROVIDER ?? "portkey").toLowerCase(),
-  llmBaseUrl: env.LLM_BASE_URL ?? "",
-  llmApiKey: env.LLM_API_KEY ?? "",
+  llmProvider: (
+    env.LLM_PROVIDER ??
+    (env.PORTKEY_API_KEY
+      ? "portkey"
+      : env.LLM_API_KEY || env.OPENAI_API_KEY || env.ANTHROPIC_API_KEY || env.LLM_BASE_URL || env.OPENAI_BASE_URL
+      ? "custom_proxy"
+      : "portkey")
+  ).toLowerCase(),
+  llmBaseUrl:
+    env.LLM_BASE_URL ??
+    env.OPENAI_BASE_URL ??
+    env.OPENAI_API_BASE ??
+    env.LITELLM_PROXY_URL ??
+    (env.ANTHROPIC_API_KEY && !env.OPENAI_API_KEY ? "https://api.anthropic.com/v1" : "https://api.openai.com/v1"),
+  llmApiKey: env.LLM_API_KEY ?? env.OPENAI_API_KEY ?? env.ANTHROPIC_API_KEY ?? env.LITELLM_API_KEY ?? "",
 
   /**
    * Model + budget for the prose-generation side door (briefings, classifier).
    * Hermes still owns the agent loop with its own model selection.
    */
-  llmModel: env.PAPERCLIP_LLM_MODEL ?? "claude-sonnet-4-6",
+  llmModel: env.PAPERCLIP_LLM_MODEL ?? env.HERMES_MODEL ?? env.LLM_MODEL ?? env.OPENAI_MODEL ?? env.MODEL ?? "claude-sonnet-4-6",
   llmMaxTokens: Number(env.PAPERCLIP_LLM_MAX_TOKENS ?? 800),
   brandDir: env.BRAND_DIR ?? "/app/brand",
   brandName: env.BRAND_NAME ?? "blankcollar",

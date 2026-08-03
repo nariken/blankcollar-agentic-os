@@ -157,24 +157,28 @@ def make_llm() -> LLM:
         return FakeLLM()
 
     is_custom_proxy = settings.llm_provider.lower() == "custom_proxy"
-    if is_custom_proxy:
-        if settings.llm_base_url:
+    effective_model = settings.effective_model
+    effective_base_url = settings.effective_base_url
+    effective_api_key = settings.effective_api_key
+
+    if is_custom_proxy or (effective_base_url and not settings.portkey_api_key):
+        if effective_base_url:
             log.info(
                 "hermes.llm=custom_proxy base=%s model=%s",
-                settings.llm_base_url,
-                settings.model,
+                effective_base_url,
+                effective_model,
             )
             return CustomProxyLLM(
-                base_url=settings.llm_base_url,
-                api_key=settings.llm_api_key,
-                model=settings.model,
+                base_url=effective_base_url,
+                api_key=effective_api_key,
+                model=effective_model,
                 max_tokens=settings.max_tokens,
             )
         else:
             log.warning("hermes.llm=FAKE — LLM_PROVIDER=custom_proxy set but LLM_BASE_URL missing.")
             return FakeLLM()
 
-    using_model_catalog = settings.model.startswith("@")
+    using_model_catalog = effective_model.startswith("@")
     has_creds = settings.portkey_api_key and (
         using_model_catalog or settings.portkey_virtual_key_anthropic
     )
@@ -182,13 +186,13 @@ def make_llm() -> LLM:
         log.info(
             "hermes.llm=portkey base=%s model=%s",
             settings.portkey_base_url,
-            settings.model,
+            effective_model,
         )
         return PortkeyLLM(
             portkey_api_key=settings.portkey_api_key,
             virtual_key=settings.portkey_virtual_key_anthropic or "",
             base_url=settings.portkey_base_url,
-            model=settings.model,
+            model=effective_model,
             max_tokens=settings.max_tokens,
         )
 
@@ -197,3 +201,4 @@ def make_llm() -> LLM:
         "Service stays runnable; answers are deterministic stand-ins."
     )
     return FakeLLM()
+

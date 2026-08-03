@@ -195,6 +195,8 @@ services:
       LLM_PROVIDER: ${LLM_PROVIDER:-portkey}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
       BLANKCOLLAR_FAKE_LLM: ${BLANKCOLLAR_FAKE_LLM:-false}
       # Comma-separated list of extra origins added to the CORS allowlist.
       # localhost:3000 is always allowed; set this in prod for the public domain.
@@ -255,6 +257,8 @@ services:
       LLM_PROVIDER: ${LLM_PROVIDER:-portkey}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
       BLANKCOLLAR_FAKE_LLM: ${BLANKCOLLAR_FAKE_LLM:-false}
       BRAND_DIR: ${BRAND_DIR:-/app/brand}
       BRAND_NAME: ${BRAND_NAME:-blankcollar}

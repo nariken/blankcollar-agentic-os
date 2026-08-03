@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LaunchAgent for the local LLM bridge. Installed by `make llm-bridge-install`,
+  which substitutes __REPO_ROOT__ and __HOME__ and copies this to
+  ~/Library/LaunchAgents/.
+
+  Holds no secrets — the bridge token is read from the repo's .env at start.
+-->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>ai.blankcollar.llm-bridge</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>__REPO_ROOT__/infra/scripts/llm-bridge.sh</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>__REPO_ROOT__</string>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>KeepAlive</key>
+    <true/>
+
+    <!-- Don't hammer the log if .env is missing the token. -->
+    <key>ThrottleInterval</key>
+    <integer>30</integer>
+
+    <key>StandardOutPath</key>
+    <string>__HOME__/Library/Logs/blankcollar-llm-bridge.log</string>
+    <key>StandardErrorPath</key>
+    <string>__HOME__/Library/Logs/blankcollar-llm-bridge.log</string>
+</dict>
+</plist>

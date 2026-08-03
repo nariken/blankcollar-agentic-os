@@ -29,6 +29,16 @@ openssl rand -hex 32          # put the value in .env as LLM_BRIDGE_TOKEN
 make llm-bridge               # starts the bridge on :3010
 ```
 
+To keep it running across logins (launchd agent, restarts on crash):
+
+```bash
+make llm-bridge-install       # make llm-bridge-uninstall to remove
+tail -f ~/Library/Logs/blankcollar-llm-bridge.log
+```
+
+The agent lives in your login session, not the system domain — Claude Code's
+session is in *your* Keychain, so it starts when you log in, not at boot.
+
 Then point paperclip at it:
 
 ```bash

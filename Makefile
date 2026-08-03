@@ -156,7 +156,23 @@ llm-bridge: ## Run the local LLM bridge so agents can use your CLI subscriptions
 		echo "LLM_BRIDGE_TOKEN is unset. Generate one with: openssl rand -hex 32"; \
 		echo "Then put it in .env (LLM_BRIDGE_TOKEN=…) and re-run this target."; exit 1; }
 	@echo "→ Local LLM bridge on :$${LLM_BRIDGE_PORT:-3010}. Ctrl+C to stop."
-	@set -a; [ -f .env ] && . ./.env; set +a; exec node apps/llm-bridge/server.mjs
+	@exec ./infra/scripts/llm-bridge.sh
+
+.PHONY: llm-bridge-install
+llm-bridge-install: ## Keep the LLM bridge running across logins (launchd agent)
+	@mkdir -p "$$HOME/Library/LaunchAgents"
+	@sed -e "s|__REPO_ROOT__|$$(pwd)|g" -e "s|__HOME__|$$HOME|g" \
+		infra/launchd/ai.blankcollar.llm-bridge.plist.template \
+		> "$$HOME/Library/LaunchAgents/ai.blankcollar.llm-bridge.plist"
+	@launchctl bootout "gui/$$(id -u)/ai.blankcollar.llm-bridge" 2>/dev/null || true
+	@launchctl bootstrap "gui/$$(id -u)" "$$HOME/Library/LaunchAgents/ai.blankcollar.llm-bridge.plist"
+	@echo "→ Installed. Logs: ~/Library/Logs/blankcollar-llm-bridge.log"
+
+.PHONY: llm-bridge-uninstall
+llm-bridge-uninstall: ## Stop and remove the LLM bridge launchd agent
+	@launchctl bootout "gui/$$(id -u)/ai.blankcollar.llm-bridge" 2>/dev/null || true
+	@rm -f "$$HOME/Library/LaunchAgents/ai.blankcollar.llm-bridge.plist"
+	@echo "→ Removed."
 
 .PHONY: paperclip
 paperclip: ## Launch real Paperclip command centre natively at :3100 (Ctrl+C to stop)

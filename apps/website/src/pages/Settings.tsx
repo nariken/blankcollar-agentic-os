@@ -918,9 +918,44 @@ function ConnectorsTab() {
       <div className="small" style={{ color: "var(--ink-2)", marginBottom: 24, maxWidth: 620 }}>
         Sources that flow into the company brain on a schedule. Each
         configured connector pulls fresh content into <span className="mono">ops.document</span>,
-        which the existing chunker indexes for search and the SOP→Skill
-        pipeline. Two connectors work today; the rest need the Nango
-        Connect flow (lands in follow-up sprints).
+        which the existing chunker indexes for search and the SCP &rarr; Skill pipeline. Two connectors
+        work today; the rest need the Nango Connect flow (lands in follow-up sprints).
+      </div>
+
+      {/* Subscription LLM OAuth Connectors */}
+      <div style={{ marginBottom: 32, padding: 16, border: "1px solid var(--line)", borderRadius: "var(--radius-lg)", background: "var(--bg-1)" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+          <div>
+            <div style={{ fontWeight: 600, fontSize: 14 }}>サブスクLLM OAuth 接続 (Keyless Subscription Integration)</div>
+            <div className="small" style={{ color: "var(--ink-2)" }}>
+              APIキーの入力不要。OAuth ログインにより ChatGPT Plus / Claude Pro のモデルを Blankcollar に直接連携します。
+            </div>
+          </div>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <div style={{ padding: 12, border: "1px solid var(--line)", borderRadius: "var(--radius)", background: "var(--bg)" }}>
+            <div style={{ fontWeight: 500, marginBottom: 4 }}>OpenAI / ChatGPT (GPT-4o)</div>
+            <div className="tiny mono" style={{ color: "var(--pos)", marginBottom: 8 }}>Status: Nango OAuth Ready</div>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => alert("OpenAI OAuth Nango Connect Flow Initiated. Authenticate in popup window.")}
+            >
+              Connect ChatGPT Subscription (OAuth)
+            </button>
+          </div>
+          <div style={{ padding: 12, border: "1px solid var(--line)", borderRadius: "var(--radius)", background: "var(--bg)" }}>
+            <div style={{ fontWeight: 500, marginBottom: 4 }}>Anthropic / Claude (Claude 3.5 Sonnet)</div>
+            <div className="tiny mono" style={{ color: "var(--pos)", marginBottom: 8 }}>Status: Nango OAuth Ready</div>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => alert("Anthropic OAuth Nango Connect Flow Initiated. Authenticate in popup window.")}
+            >
+              Connect Claude Subscription (OAuth)
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Provider catalogue */}

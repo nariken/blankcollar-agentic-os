@@ -28,6 +28,7 @@
  */
 
 import { config } from "../config.js";
+import { resolveLLMOAuthToken } from "./oauth_provider.js";
 
 export type ChatMessage = { role: "user" | "assistant"; content: string };
 
@@ -92,9 +93,19 @@ export async function chatComplete(
   // chatComplete call returns a clearly-labelled canned response. Real
   // LLM credentials light up the cloud path automatically.
   const isCustomProxy = config.llmProvider === "custom_proxy";
+  
+  // Resolve dynamic LLM OAuth token if static API keys are not supplied.
+  let oauthToken: string | null = null;
+  if (!config.portkeyApiKey && !config.llmApiKey) {
+    const resolved = await resolveLLMOAuthToken("openai");
+    if (resolved) {
+      oauthToken = resolved.accessToken;
+    }
+  }
+
   const fakeMode =
     (process.env.BLANKCOLLAR_FAKE_LLM ?? "").toLowerCase() === "true" ||
-    (isCustomProxy ? !config.llmBaseUrl : !config.portkeyApiKey);
+    (isCustomProxy ? !config.llmBaseUrl : (!config.portkeyApiKey && !oauthToken));
   if (fakeMode) {
     const lastUser = [...input.messages].reverse().find((m) => m.role === "user");
     const echo = (lastUser?.content ?? "").slice(0, 200).replace(/\s+/g, " ").trim();
